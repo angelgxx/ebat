@@ -67,7 +67,7 @@ DWORD GetPidByName(const wchar_t* name) {
     MyCloseHandle(hSnap);
     return pid;
 }
-
+__attribute__((annotate("obf: vm(hardened=1,useAES=1,regEncrypt=1)")))
 HMODULE LoadLibraryR(Vector<BYTE>& dllBuffer, DWORD targetPid, DWORD* outExitCode) {
     if (outExitCode) *outExitCode = 0;
     

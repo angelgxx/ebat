@@ -52,6 +52,7 @@ echo [*] Compiling...
     /I Utils ^
     /I api_resolver ^
     main.cpp ^
+    execute/execute.cpp ^
     core\agent.cpp ^
     core\GetTargetInfo.cpp ^
     Utils\Utils.cpp ^
@@ -63,7 +64,6 @@ echo [*] Compiling...
     network\network.cpp ^
     crypto\crypto.cpp ^
     crt\memory.cpp ^
-    execute/execute.cpp ^
     crt\string.cpp ^
     crt\MyWstring.cpp ^
     /link /GUARD:NO /OUT:"%OUT%" ^

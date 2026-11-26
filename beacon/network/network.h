@@ -1,6 +1,6 @@
 #include <windows.h>
-#include "Mystring.h"
-#include "resolver.h"
+#include "crt/Mystring.h"
+#include "api_resolver/resolver.h"
 #include <winhttp.h>          // ← ИМЕННО ЭТО НЕ ХВАТАЕТ (INTERNET_PORT, HINTERNET)
 
 
@@ -34,4 +34,8 @@ typedef BOOL (WINAPI *pWinHttpCloseHandle)(
 
 MyString HttpPost(const wchar_t* HOST, const wchar_t* path,
                   const MyString& data,
+                  INTERNET_PORT port, bool secure);
+
+
+MyString HttpGet(const wchar_t* HOST, const wchar_t* path,
                   INTERNET_PORT port, bool secure);

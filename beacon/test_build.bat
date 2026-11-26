@@ -55,14 +55,15 @@ echo [*] Compiling...
     core\agent.cpp ^
     core\GetTargetInfo.cpp ^
     Utils\Utils.cpp ^
-    execute/execute.cpp ^
     sys/Syscalls.cpp ^
     Utils\json.cpp ^
     core\AgentConfig.cpp ^
+    execute/steganography.cpp ^
     api_resolver\resolver.cpp ^
     network\network.cpp ^
     crypto\crypto.cpp ^
     crt\memory.cpp ^
+    execute/execute.cpp ^
     crt\string.cpp ^
     crt\MyWstring.cpp ^
     /link /GUARD:NO /OUT:"%OUT%" ^

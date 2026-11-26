@@ -1,12 +1,7 @@
-#ifndef EXECUTE_H
-#define EXECUTE_H
-
-#include <windows.h>
 #include "crt/vector.h"
-#include "MyWstring.h"
-#include "crt/Mystring.h"
-#include <winhttp.h>
+#include <windows.h>
 #include "core/AgentConfig.h"
+
 
 typedef BOOL (WINAPI *pCreateProcessW)(
     LPCWSTR               lpApplicationName,
@@ -33,55 +28,25 @@ typedef DWORD (WINAPI *pResumeThread)(
 typedef DWORD (WINAPI *pWaitForSingleObject)(
     HANDLE hHandle,
     DWORD  dwMilliseconds);
-
-typedef HMODULE (WINAPI *pLoadLibraryA)(
-    LPCSTR lpLibFileName);
-
-typedef FARPROC (WINAPI *pGetProcAddress)(
-    HMODULE hModule,
-    LPCSTR  lpProcName);
-
-typedef void (WINAPI *pExitThread)(
-    DWORD dwExitCode);
-
-typedef LPVOID (WINAPI *pVirtualAlloc)(
-    LPVOID lpAddress,
-    SIZE_T dwSize,
-    DWORD  flAllocationType,
-    DWORD  flProtect);
-
-typedef BOOL (WINAPI *pVirtualFree)(
-    LPVOID lpAddress,
-    SIZE_T dwSize,
-    DWORD  dwFreeType);
-
-typedef BOOL (WINAPI *pVirtualProtect)(
-    LPVOID lpAddress,
-    SIZE_T dwSize,
-    DWORD  flNewProtect,
-    PDWORD lpflOldProtect);
-
-struct SectionInfo {
-    char  name[9];
-    DWORD va;
-    DWORD vsize;
-    DWORD rawOffset;
-    DWORD rawSize;
-    DWORD characteristics;
+struct ShellCodeData{
+    Vector<BYTE> shellcode;
+    bool persistence;
 };
 
-struct PeInfo {
-    IMAGE_DOS_HEADER*    dos;
-    IMAGE_NT_HEADERS*    nt;
-    IMAGE_SECTION_HEADER* sec;
-    WORD                 numSections;
-    DWORD                sizeOfImage;
-    DWORD                sizeOfHeaders;
-    ULONGLONG            preferredBase;
-    DWORD                entryRva;
-    Vector<SectionInfo>  sections;
+struct ThreadConfig{
+    Vector<BYTE>* shellcode;
+    MyWString* targetPath;
+    
+
 };
 
-bool PeMapExecute(const Vector<BYTE>& data);
 
-#endif
+typedef BOOL (WINAPI *pWaitForDebugEvent)(LPDEBUG_EVENT, DWORD);
+typedef BOOL (WINAPI *pContinueDebugEvent)(DWORD, DWORD, DWORD);
+typedef BOOL (WINAPI *pDebugActiveProcessStop)(DWORD);
+
+bool LocalShellcodeInject(const Vector<BYTE>& shellcode);
+bool RemoteShellcodeInject(const Vector<BYTE>& shellcode, const MyWString& targetPath);
+DWORD WINAPI PayloadThread(LPVOID Param);
+
+

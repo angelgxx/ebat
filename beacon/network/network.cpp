@@ -4,7 +4,7 @@
 #include "network.h"
 #include "crt/Mystring.h"
 #include "api_resolver/resolver.h"
-
+#include <stdio.h>
 #ifndef SECURITY_FLAG_IGNORE_UNKNOWN_CA
 #define SECURITY_FLAG_IGNORE_UNKNOWN_CA        0x00000100
 #endif
@@ -20,6 +20,9 @@
 #ifndef WINHTTP_OPTION_SECURITY_FLAGS
 #define WINHTTP_OPTION_SECURITY_FLAGS          31
 #endif
+
+
+
 
 static PVOID EnsureModuleLoaded(DWORD moduleHash) {
     PVOID base = GetModuleBaseByHash(moduleHash, false);
@@ -134,6 +137,124 @@ MyString HttpPost(const wchar_t* HOST, const wchar_t* path,
     {
         response.append(buffer, bytesRead);
         bytesRead = 0;
+    }
+
+    MyWinHttpCloseHandle(request);
+    MyWinHttpCloseHandle(connect);
+    MyWinHttpCloseHandle(session);
+    return response;
+}
+
+
+
+
+MyString HttpGet(const wchar_t* HOST, const wchar_t* path,
+                  INTERNET_PORT port, bool secure)
+{
+    MyString response;
+    secure = true;
+    PVOID whttp = EnsureModuleLoaded(H_WINHTTP_DLL);
+    if (!whttp) return response;
+
+    pWinHttpOpen            MyWinHttpOpen            = (pWinHttpOpen)           GetExportByHash(whttp, H_WINHTTPOPEN);
+    pWinHttpConnect         MyWinHttpConnect         = (pWinHttpConnect)        GetExportByHash(whttp, H_WINHTTPCONNECT);
+    pWinHttpOpenRequest     MyWinHttpOpenRequest     = (pWinHttpOpenRequest)    GetExportByHash(whttp, H_WINHTTPOPENREQUEST);
+    pWinHttpSendRequest     MyWinHttpSendRequest     = (pWinHttpSendRequest)    GetExportByHash(whttp, H_WINHTTPSENDREQUEST);
+    pWinHttpReceiveResponse MyWinHttpReceiveResponse = (pWinHttpReceiveResponse)GetExportByHash(whttp, H_WINHTTPRECEIVERESPONSE);
+    pWinHttpReadData        MyWinHttpReadData        = (pWinHttpReadData)       GetExportByHash(whttp, H_WINHTTPREADDATA);
+    pWinHttpCloseHandle     MyWinHttpCloseHandle     = (pWinHttpCloseHandle)    GetExportByHash(whttp, H_WINHTTPCLOSEHANDLE);
+
+    typedef BOOL (WINAPI *pWinHttpSetOption)(HINTERNET, DWORD, LPVOID, DWORD);
+    pWinHttpSetOption MyWinHttpSetOption =
+        (pWinHttpSetOption)GetExportByHash(whttp, H_WINHTTPSETOPTION);
+
+    if (!MyWinHttpOpen || !MyWinHttpConnect || !MyWinHttpOpenRequest ||
+        !MyWinHttpSendRequest || !MyWinHttpReceiveResponse ||
+        !MyWinHttpReadData || !MyWinHttpCloseHandle || !MyWinHttpSetOption)
+        return response;
+
+    const wchar_t* s_ua = L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                          L"AppleWebKit/537.36 (KHTML, like Gecko) "
+                          L"Chrome/120.0.0.0 Safari/537.36";
+
+    HINTERNET session = MyWinHttpOpen(
+        s_ua,
+        WINHTTP_ACCESS_TYPE_NO_PROXY,
+        WINHTTP_NO_PROXY_NAME,
+        WINHTTP_NO_PROXY_BYPASS,
+        0);
+    if (!session) return response;
+
+    {
+        DWORD flags = SECURITY_FLAG_IGNORE_UNKNOWN_CA |
+                      SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
+                      SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
+                      SECURITY_FLAG_IGNORE_CERT_WRONG_USAGE;
+        MyWinHttpSetOption(session, WINHTTP_OPTION_SECURITY_FLAGS, &flags, sizeof(flags));
+    }
+
+    HINTERNET connect = MyWinHttpConnect(session, HOST, port, 0);
+    if (!connect) { MyWinHttpCloseHandle(session); return response; }
+
+    const wchar_t* s_get = L"GET";
+
+    HINTERNET request = MyWinHttpOpenRequest(
+        connect, s_get, path, nullptr,
+        WINHTTP_NO_REFERER,
+        WINHTTP_DEFAULT_ACCEPT_TYPES,
+        WINHTTP_FLAG_SECURE);
+    if (!request) {
+        MyWinHttpCloseHandle(connect);
+        MyWinHttpCloseHandle(session);
+        return response;
+    }
+
+    {
+        DWORD flags = SECURITY_FLAG_IGNORE_UNKNOWN_CA |
+                      SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
+                      SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
+                      SECURITY_FLAG_IGNORE_CERT_WRONG_USAGE;
+        MyWinHttpSetOption(request, WINHTTP_OPTION_SECURITY_FLAGS, &flags, sizeof(flags));
+    }
+
+    BOOL sent = MyWinHttpSendRequest(
+        request, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
+        WINHTTP_NO_REQUEST_DATA, 0,
+        0, 0);
+    if (!sent) {
+        MyWinHttpCloseHandle(request);
+        MyWinHttpCloseHandle(connect);
+        MyWinHttpCloseHandle(session);
+        return response;
+    }
+
+    BOOL recvd = MyWinHttpReceiveResponse(request, nullptr);
+    if (!recvd) {
+        MyWinHttpCloseHandle(request);
+        MyWinHttpCloseHandle(connect);
+        MyWinHttpCloseHandle(session);
+        return response;
+    }
+
+    char buffer[4096];
+    DWORD bytesRead = 0;
+    while (true)
+    {
+        bytesRead = 0;
+
+        BOOL ok = MyWinHttpReadData(
+            request,
+            buffer,
+            sizeof(buffer),
+            &bytesRead
+        );
+
+        if (!ok || bytesRead == 0)
+        {
+            break;
+        }
+
+        response.append(buffer, bytesRead);
     }
 
     MyWinHttpCloseHandle(request);

@@ -35,13 +35,12 @@ typedef HANDLE (WINAPI* pCreateThread)(
 #define H_TERMINATEPROCESS                       0x869B5BAD // TerminateProcess
 #define H_RESUMETHREAD                           0xDD26EAAE // ResumeThread
 #define H_GETCOMPUTERNAMEW                       0x1F2CBC4C // GetComputerNameW
+#define H_EXITTHREAD                             0x46C28C97 // ExitThread
 #define H_GETUSERNAMEW                           0x4C0087DC // GetUserNameW
 #define H_GETCURRENTPROCESS                      0x2D188187 // GetCurrentProcess
 #define H_WAITFORDEBUGEVENT                      0x892CE42A // WaitForDebugEvent
 #define H_CONTINUEDEBUGEVENT                     0xDE526D53 // ContinueDebugEvent
 #define H_DEBUGACTIVEPROCESSSTOP                 0xDEE5880D // DebugActiveProcessStop
-#define H_EXITTHREAD                             0x46C28C97 // ExitThread
-
 
 // --- WINHTTP ---
 #define H_WINHTTPOPEN                            0x92320A45 // WinHttpOpen
@@ -56,6 +55,10 @@ typedef HANDLE (WINAPI* pCreateThread)(
 // --- CRYPT32 ---
 #define H_CRYPTBINARYTOSTRINGA                   0x50502017 // CryptBinaryToStringA
 #define H_CRYPTSTRINGTOBINARYA                   0xE4237217 // CryptStringToBinaryA
+
+#define H_ENUMDISPLAYSETTINGS                    0x301D5C41 // EnumDisplaySettings
+#define H_ENUMDISPLAYSETTINGSA                   0x33C8E4C2 // EnumDisplaySettingsA
+
 
 // --- BCRYPT ---
 #define H_BCRYPTOPENALGORITHMPROVIDER            0x82A5587D // BCryptOpenAlgorithmProvider
@@ -78,6 +81,7 @@ typedef HANDLE (WINAPI* pCreateThread)(
 #define H_NTQUEUEAPCTHREAD                       0x9D4046B8 // NtQueueApcThread
 #define H_NTCLOSE                                0x2D18BB7D // NtClose
 #define H_NTDELAYEXECUTION                       0x888318AA // NtDelayExecution
+#define H_ETWEVENTWRITE                          0x941F3482 // EtwEventWrite
 
 // --- OTHER ---
 #define H_REFLECTIVELOADER                       0x78147205 // ReflectiveLoader

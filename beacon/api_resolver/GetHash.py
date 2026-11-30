@@ -45,6 +45,10 @@ targets = {
         "ContinueDebugEvent",
         "DebugActiveProcessStop"
     ],
+    "USER32" : [
+	"EnumDisplaySettings",
+	"EnumDisplaySettingsA"
+    ],
     "WINHTTP": [
         "WinHttpOpen",
         "WinHttpConnect",
@@ -79,7 +83,8 @@ targets = {
         "NtCreateThreadEx",
         "NtQueueApcThread",
         "NtClose",
-        "NtDelayExecution"
+        "NtDelayExecution",
+	"EtwEventWrite"
     ],
     "OTHER": [
         "ReflectiveLoader"

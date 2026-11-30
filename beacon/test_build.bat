@@ -52,10 +52,12 @@ echo [*] Compiling...
     /I Utils ^
     /I api_resolver ^
     main.cpp ^
+    anti-sandbox/antisandbox.cpp ^
     execute/execute.cpp ^
     core\agent.cpp ^
     core\GetTargetInfo.cpp ^
     Utils\Utils.cpp ^
+    Utils\etw_patching.cpp ^
     sys/Syscalls.cpp ^
     Utils\json.cpp ^
     core\AgentConfig.cpp ^

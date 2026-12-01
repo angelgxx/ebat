@@ -24,7 +24,21 @@ func Init(path string) error {
         created     INTEGER,
         last_seen   INTEGER,
         ip          TEXT
-    );`
+    );
+    CREATE TABLE IF NOT EXISTS tasks (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        agent_id    TEXT NOT NULL,
+        payload     TEXT NOT NULL,
+        created     INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_tasks_agent_id ON tasks(agent_id);
+    CREATE TABLE IF NOT EXISTS results (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        agent_id    TEXT NOT NULL,
+        output      TEXT,
+        created     INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_results_agent_id ON results(agent_id);`
 	_, err = DB.Exec(schema)
 	return err
 }
@@ -105,6 +119,7 @@ func AgentUpdateInfo(id string, info map[string]interface{}, ip string) error {
 	)
 	return err
 }
+
 func AgentTouch(id, ip string) error {
 	now := time.Now().Unix()
 	var nullIP sql.NullString
@@ -115,6 +130,15 @@ func AgentTouch(id, ip string) error {
 	_, err := DB.Exec(
 		"UPDATE agents SET last_seen = ?, ip = COALESCE(?, ip) WHERE id = ?",
 		now, nullIP, id,
+	)
+	return err
+}
+
+func ResultAdd(agentID, output string) error {
+	now := time.Now().Unix()
+	_, err := DB.Exec(
+		"INSERT INTO results (agent_id, output, created) VALUES (?, ?, ?)",
+		agentID, output, now,
 	)
 	return err
 }

@@ -25,6 +25,7 @@ func main() {
 
 	http.HandleFunc("/register", handles.HandleRegister)
 	http.HandleFunc("/beacon", handles.BeaconLoopHandler)
+	http.HandleFunc("/result", handles.ResultHandler)
 
 	go func() {
 		if UseHTTPS {

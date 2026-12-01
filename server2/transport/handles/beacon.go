@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"server/crypto"
 	"server/db"
+	tasksH "server/tasks"
 )
 
 func BeaconLoopHandler(w http.ResponseWriter, r *http.Request) {
@@ -58,10 +59,12 @@ func BeaconLoopHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Заглушка очереди задач: при сериализации в JSON пустой слайс станет "[]", а не "null"
-	tasks := make([]any, 0)
-	// Когда добавишь выборку из БД, замени на:
-	// tasks, err := db.TasksPop(agentID)
+	tasks, err := tasksH.TasksPop(agentID)
+	if err != nil {
+		log.Println("tasks pop failed:", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 
 	respPayload, err := crypto.EncodePayload(map[string]any{
 		"tasks": tasks,

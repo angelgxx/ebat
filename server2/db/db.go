@@ -29,6 +29,42 @@ func Init(path string) error {
 	return err
 }
 
+type Agent struct {
+	ID       string
+	Info     string
+	Created  int64
+	LastSeen int64
+	IP       string
+}
+
+func AgentList() ([]Agent, error) {
+	rows, err := DB.Query("SELECT id, info, created, last_seen, ip FROM agents ORDER BY last_seen DESC")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var agents []Agent
+	for rows.Next() {
+		var a Agent
+		var info sql.NullString
+		var ip sql.NullString
+
+		if err := rows.Scan(&a.ID, &info, &a.Created, &a.LastSeen, &ip); err != nil {
+			return nil, err
+		}
+		if info.Valid {
+			a.Info = info.String
+		}
+		if ip.Valid {
+			a.IP = ip.String
+		}
+		agents = append(agents, a)
+	}
+
+	return agents, rows.Err()
+}
+
 func AgentExists(id string) bool {
 	var one int
 	err := DB.QueryRow("SELECT 1 FROM agents WHERE id = ?", id).Scan(&one)
@@ -66,6 +102,19 @@ func AgentUpdateInfo(id string, info map[string]interface{}, ip string) error {
 	_, err = DB.Exec(
 		"UPDATE agents SET info = ?, last_seen = ?, ip = COALESCE(?, ip) WHERE id = ?",
 		string(merged), now, ip, id,
+	)
+	return err
+}
+func AgentTouch(id, ip string) error {
+	now := time.Now().Unix()
+	var nullIP sql.NullString
+	if ip != "" {
+		nullIP = sql.NullString{String: ip, Valid: true}
+	}
+
+	_, err := DB.Exec(
+		"UPDATE agents SET last_seen = ?, ip = COALESCE(?, ip) WHERE id = ?",
+		now, nullIP, id,
 	)
 	return err
 }

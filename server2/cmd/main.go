@@ -24,6 +24,7 @@ func main() {
 	log.Printf("[+] DB initialized: %s", DBPath)
 
 	http.HandleFunc("/register", handles.HandleRegister)
+	http.HandleFunc("/beacon", handles.BeaconLoopHandler)
 
 	go func() {
 		if UseHTTPS {

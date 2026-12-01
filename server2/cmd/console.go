@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"server/db"
 	"strings"
 	"syscall"
+	"time"
 )
 
 func GetConsole() {
@@ -58,9 +60,31 @@ func GetConsole() {
 				fmt.Println("help - Show commands")
 				fmt.Println("clear - Clear terminal")
 				fmt.Println("exit - Exit shell")
+				fmt.Println("list - show all agents")
 
 			case "clear":
 				fmt.Print("\033[2J\033[H")
+			case "list":
+				agents, err := db.AgentList()
+				if err != nil {
+					fmt.Println("Error loading agents:", err)
+					continue
+				}
+
+				if len(agents) == 0 {
+					fmt.Println("No agents connected.")
+					continue
+				}
+
+				now := time.Now().Unix()
+				fmt.Printf("%-36s %-16s %s\n", "ID", "IP", "LAST SEEN (s)")
+				for _, a := range agents {
+					ago := now - a.LastSeen
+					if ago < 0 {
+						ago = 0
+					}
+					fmt.Printf("%-36s %-16s %ds\n", a.ID, a.IP, ago)
+				}
 
 			case "exit":
 				fmt.Println("Bye!")

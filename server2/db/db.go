@@ -3,6 +3,10 @@ package db
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"strings"
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -25,6 +29,7 @@ func Init(path string) error {
         last_seen   INTEGER,
         ip          TEXT
     );
+
     CREATE TABLE IF NOT EXISTS tasks (
         id          INTEGER PRIMARY KEY AUTOINCREMENT,
         agent_id    TEXT NOT NULL,
@@ -32,13 +37,30 @@ func Init(path string) error {
         created     INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_tasks_agent_id ON tasks(agent_id);
+
     CREATE TABLE IF NOT EXISTS results (
         id          INTEGER PRIMARY KEY AUTOINCREMENT,
         agent_id    TEXT NOT NULL,
         output      TEXT,
         created     INTEGER NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS idx_results_agent_id ON results(agent_id);`
+    CREATE INDEX IF NOT EXISTS idx_results_agent_id ON results(agent_id);
+
+    CREATE TABLE IF NOT EXISTS listeners (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        name        TEXT UNIQUE NOT NULL,
+        host        TEXT NOT NULL,
+        port        INTEGER NOT NULL,
+        protocol    TEXT NOT NULL DEFAULT 'https',
+        cert_file   TEXT,
+        key_file    TEXT,
+        status      TEXT NOT NULL DEFAULT 'stopped',
+        created     INTEGER NOT NULL,
+        started_at  INTEGER DEFAULT 0,
+        stopped_at  INTEGER DEFAULT 0,
+        error_msg   TEXT DEFAULT ''
+    );`
+
 	_, err = DB.Exec(schema)
 	return err
 }
@@ -141,4 +163,228 @@ func ResultAdd(agentID, output string) error {
 		agentID, output, now,
 	)
 	return err
+}
+
+func ClearAll() error {
+	tx, err := DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec("DELETE FROM tasks"); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM agents"); err != nil {
+		return err
+	}
+	tx.Exec("DELETE FROM sqlite_sequence WHERE name='tasks'")
+	tx.Exec("DELETE FROM sqlite_sequence WHERE name='agents'")
+	return tx.Commit()
+}
+
+type Listener struct {
+	ID        int64
+	Name      string
+	Host      string
+	Port      int
+	Protocol  string
+	CertFile  string
+	KeyFile   string
+	Status    string
+	Created   int64
+	StartedAt int64
+	StoppedAt int64
+	ErrorMsg  string
+}
+
+func ListenerCreate(name, host string, port int, protocol, cert, key string) (int64, error) {
+	if name == "" {
+		return 0, fmt.Errorf("name is required")
+	}
+	if host == "" {
+		return 0, fmt.Errorf("host is required")
+	}
+	if port < 1 || port > 65535 {
+		return 0, fmt.Errorf("invalid port: %d", port)
+	}
+	protocol = strings.ToLower(protocol)
+	if protocol != "http" && protocol != "https" {
+		return 0, fmt.Errorf("invalid protocol: %s (use http or https)", protocol)
+	}
+
+	var one int
+	err := DB.QueryRow("SELECT 1 FROM listeners WHERE name = ?", name).Scan(&one)
+	if err == nil {
+		return 0, fmt.Errorf("listener with name %q already exists", name)
+	}
+	if err != sql.ErrNoRows {
+		return 0, err
+	}
+
+	err = DB.QueryRow("SELECT 1 FROM listeners WHERE host = ? AND port = ?", host, port).Scan(&one)
+	if err == nil {
+		return 0, fmt.Errorf("listener on %s:%d already exists", host, port)
+	}
+	if err != sql.ErrNoRows {
+		return 0, err
+	}
+
+	if protocol == "https" {
+		if cert == "" || key == "" {
+			return 0, fmt.Errorf("https requires cert and key")
+		}
+		if _, err := os.Stat(cert); err != nil {
+			return 0, fmt.Errorf("cert file not found: %s", cert)
+		}
+		if _, err := os.Stat(key); err != nil {
+			return 0, fmt.Errorf("key file not found: %s", key)
+		}
+	} else {
+		cert = ""
+		key = ""
+	}
+
+	now := time.Now().Unix()
+	res, err := DB.Exec(
+		`INSERT INTO listeners 
+         (name, host, port, protocol, cert_file, key_file, status, created) 
+         VALUES (?, ?, ?, ?, ?, ?, 'stopped', ?)`,
+		name, host, port, protocol, cert, key, now,
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+
+	log.Printf("[listener] created: id=%d name=%s %s:%d protocol=%s", id, name, host, port, protocol)
+	return id, nil
+}
+
+func ListenerGetByName(name string) (*Listener, error) {
+	var l Listener
+
+	err := DB.QueryRow(
+		`SELECT id, name, host, port, protocol, cert_file, key_file,
+                status, created, started_at, stopped_at, error_msg
+         FROM listeners WHERE name = ?`,
+		name,
+	).Scan(
+		&l.ID, &l.Name, &l.Host, &l.Port, &l.Protocol,
+		&l.CertFile, &l.KeyFile, &l.Status,
+		&l.Created, &l.StartedAt, &l.StoppedAt, &l.ErrorMsg,
+	)
+
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &l, nil
+}
+
+func ListenerGetByID(id int64) (*Listener, error) {
+	var l Listener
+
+	err := DB.QueryRow(
+		`SELECT id, name, host, port, protocol, cert_file, key_file,
+                status, created, started_at, stopped_at, error_msg
+         FROM listeners WHERE id = ?`,
+		id,
+	).Scan(
+		&l.ID, &l.Name, &l.Host, &l.Port, &l.Protocol,
+		&l.CertFile, &l.KeyFile, &l.Status,
+		&l.Created, &l.StartedAt, &l.StoppedAt, &l.ErrorMsg,
+	)
+
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &l, nil
+}
+
+func ListenerList() ([]Listener, error) {
+	rows, err := DB.Query(
+		`SELECT id, name, host, port, protocol, cert_file, key_file,
+                status, created, started_at, stopped_at, error_msg
+         FROM listeners ORDER BY id ASC`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []Listener
+	for rows.Next() {
+		var l Listener
+		if err := rows.Scan(
+			&l.ID, &l.Name, &l.Host, &l.Port, &l.Protocol,
+			&l.CertFile, &l.KeyFile, &l.Status,
+			&l.Created, &l.StartedAt, &l.StoppedAt, &l.ErrorMsg,
+		); err != nil {
+			return nil, err
+		}
+		result = append(result, l)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+func ListenerUpdateStatus(id int64, status, errorMsg string) error {
+	now := time.Now().Unix()
+
+	switch status {
+	case "active":
+		_, err := DB.Exec(
+			`UPDATE listeners SET status = ?, started_at = ?, stopped_at = 0, error_msg = '' WHERE id = ?`,
+			status, now, id,
+		)
+		return err
+
+	case "stopped":
+		_, err := DB.Exec(
+			`UPDATE listeners SET status = ?, stopped_at = ?, error_msg = '' WHERE id = ?`,
+			status, now, id,
+		)
+		return err
+
+	case "error":
+		_, err := DB.Exec(
+			`UPDATE listeners SET status = ?, stopped_at = ?, error_msg = ? WHERE id = ?`,
+			status, now, errorMsg, id,
+		)
+		return err
+
+	default:
+		_, err := DB.Exec(
+			`UPDATE listeners SET status = ?, error_msg = ? WHERE id = ?`,
+			status, errorMsg, id,
+		)
+		return err
+	}
+}
+
+func ListenerDelete(id int64) error {
+	_, err := DB.Exec("DELETE FROM listeners WHERE id = ?", id)
+	return err
+}
+
+func ListenerExists(name string) bool {
+	var one int
+	err := DB.QueryRow("SELECT 1 FROM listeners WHERE name = ?", name).Scan(&one)
+	return err == nil
 }

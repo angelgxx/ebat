@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
 	"server/db"
+	"server/listeners"
 	"server/tasks"
 )
 
@@ -61,12 +63,18 @@ func GetConsole() {
 			case "help":
 				fmt.Println("help - Show commands")
 				fmt.Println("clear - Clear terminal")
+				fmt.Println("clearDB - Clear database")
 				fmt.Println("exit - Exit shell")
 				fmt.Println("list - show all agents")
 				fmt.Println("task <agent_id> shell <command> - Queue shell task")
 				fmt.Println("task <agent_id> shellcode <filename> - Queue encrypted file from shellcode/")
 				fmt.Println("task <agent_id> exit - Queue exit task")
-
+				fmt.Println("listener create <name> <host> <port> <http|https> [cert] [key] - create listener")
+				fmt.Println("listener start <id> - start listener")
+				fmt.Println("listener stop <id> - stop listener")
+				fmt.Println("listener list - list all listeners")
+				fmt.Println("listener info <id> - listener details")
+				fmt.Println("listener delete <id> - delete listener")
 			case "clear":
 				fmt.Print("\033[2J\033[H")
 
@@ -139,7 +147,115 @@ func GetConsole() {
 				default:
 					fmt.Println("Unknown task type:", args[2])
 				}
+			case "clearDB":
+				if err := db.ClearAll(); err != nil {
+					fmt.Println("error:", err)
+					continue
+				}
 
+			case "listener":
+				if len(args) < 2 {
+					fmt.Println("usage: listener <create|start|stop|list|info|delete> ...")
+					continue
+				}
+
+				switch args[1] {
+				case "create":
+					// listener create <name> <host> <port> <http|https> [cert] [key]
+					if len(args) < 6 {
+						fmt.Println("usage: listener create <name> <host> <port> <http|https> [cert] [key]")
+						continue
+					}
+					name, host, portStr, proto := args[2], args[3], args[4], args[5]
+					port, err := strconv.Atoi(portStr)
+					if err != nil {
+						fmt.Println("invalid port:", portStr)
+						continue
+					}
+					cert, key := "", ""
+					if proto == "https" {
+						if len(args) < 8 {
+							fmt.Println("https requires cert + key")
+							continue
+						}
+						cert, key = args[6], args[7]
+					}
+					id, err := db.ListenerCreate(name, host, port, proto, cert, key)
+					if err != nil {
+						fmt.Println("error:", err)
+						continue
+					}
+					fmt.Printf("listener %d created (%s %s:%d %s)\n", id, name, host, port, proto)
+
+				case "start":
+					if len(args) < 3 {
+						fmt.Println("usage: listener start <id>")
+						continue
+					}
+					id, _ := strconv.ParseInt(args[2], 10, 64)
+					if err := listeners.Start(id); err != nil {
+						fmt.Println("error:", err)
+						continue
+					}
+					fmt.Println("listener started")
+
+				case "stop":
+					id, _ := strconv.ParseInt(args[2], 10, 64)
+					if err := listeners.Stop(id); err != nil {
+						fmt.Println("error:", err)
+						continue
+					}
+					fmt.Println("listener stopped")
+
+				case "delete":
+					id, _ := strconv.ParseInt(args[2], 10, 64)
+					listeners.Stop(id)
+					if err := db.ListenerDelete(id); err != nil {
+						fmt.Println("error:", err)
+						continue
+					}
+					fmt.Println("listener deleted")
+
+				case "list":
+					list, err := db.ListenerList()
+					if err != nil {
+						fmt.Println("error:", err)
+						continue
+					}
+					if len(list) == 0 {
+						fmt.Println("no listeners")
+						continue
+					}
+					fmt.Printf("%-4s %-15s %-16s %-6s %-6s %-10s\n", "ID", "NAME", "HOST", "PORT", "PROTO", "STATUS")
+					for _, l := range list {
+						fmt.Printf("%-4d %-15s %-16s %-6d %-6s %-10s\n", l.ID, l.Name, l.Host, l.Port, l.Protocol, l.Status)
+					}
+
+				case "info":
+					if len(args) < 3 {
+						fmt.Println("usage: listener info <id>")
+						continue
+					}
+					id, _ := strconv.ParseInt(args[2], 10, 64)
+					l, err := db.ListenerGetByID(id)
+					if err != nil {
+						fmt.Println("error:", err)
+						continue
+					}
+					if l == nil {
+						fmt.Println("listener not found")
+						continue
+					}
+					fmt.Printf("ID: %d\nName: %s\nHost: %s\nPort: %d\nProtocol: %s\nStatus: %s\n",
+						l.ID, l.Name, l.Host, l.Port, l.Protocol, l.Status)
+					if l.ErrorMsg != "" {
+						fmt.Println("Error:", l.ErrorMsg)
+					}
+
+				default:
+					fmt.Println("unknown listener command:", args[1])
+				}
+				fmt.Println("database cleared (agents + tasks)")
 			case "exit":
 				fmt.Println("Bye!")
 				return

@@ -50,6 +50,7 @@ func extractInfo(data map[string]interface{}) map[string]interface{} {
 	return info
 }
 
+// TODO: разделить логи на отдельные функции
 func HandleRegister(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.NotFound(w, r)

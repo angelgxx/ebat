@@ -63,7 +63,6 @@ bool etwpatching() {
 
     PVOID hNtdll = GetModuleBaseByHash(H_NTDLL_DLL, false);
     if (!hNtdll) {
-        printf("[-] ntdll not found\n");
         return false;
     }
 

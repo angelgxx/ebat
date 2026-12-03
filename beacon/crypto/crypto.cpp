@@ -19,12 +19,7 @@ static const BYTE g_bodyKey[32] = {
     0x8f, 0x1d, 0x7c, 0x3e, 0x5a, 0x2b, 0x9d, 0x4f,
 };
 
-#define DBG_LOG(fmt, ...) do { \
-    char _dbgBuf[512]; \
-    snprintf(_dbgBuf, sizeof(_dbgBuf), "[CRYPTO] " fmt "\n", ##__VA_ARGS__); \
-    printf("%s", _dbgBuf); \
-    OutputDebugStringA(_dbgBuf); \
-} while (0)
+#define DBG_LOG(fmt, ...) ((void)0)
 
 static PVOID EnsureModuleLoaded(DWORD moduleHash) {
     PVOID base = GetModuleBaseByHash(moduleHash, false);
@@ -211,6 +206,7 @@ MyString EncryptBody(const MyString& plaintext) {
     }
 
     BYTE iv[16];
+    BYTE iv_copy[16];
 
     NTSTATUS rngSt = BCryptGenRandom(
         NULL,
@@ -225,6 +221,11 @@ MyString EncryptBody(const MyString& plaintext) {
     DBG_LOG("EncryptBody: IV=%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X",
             iv[0], iv[1], iv[2], iv[3], iv[4], iv[5], iv[6], iv[7],
             iv[8], iv[9], iv[10], iv[11], iv[12], iv[13], iv[14], iv[15]);
+
+    // BCryptEncrypt в режиме CBC модифицирует буфер iv по месту
+    // (подставляет туда последний блок шифротекста для чейнинга),
+    // поэтому сохраняем исходный IV ДО шифрования.
+    my_memcpy(iv_copy, iv, 16);
 
     BCRYPT_ALG_HANDLE hAlg = NULL;
     BCRYPT_KEY_HANDLE hKey = NULL;
@@ -305,7 +306,7 @@ MyString EncryptBody(const MyString& plaintext) {
 
     Vector<BYTE> result;
 
-    result.append(iv, 16);
+    result.append(iv_copy, 16);
     result.append(ciphertext.data(), outLen);
     DBG_LOG("EncryptBody: result size=%llu (16 IV + %u CT)", (unsigned long long)result.size(), (unsigned int)outLen);
 
@@ -322,7 +323,7 @@ MyString EncryptBody(const MyString& plaintext) {
         return MyString("");
     }
 
-    Vector<char> b64(b64Len);
+    Vector<char> b64(b64Len + 1);
 
     if (!CryptBinaryToStringA(
         result.data(),
@@ -336,7 +337,9 @@ MyString EncryptBody(const MyString& plaintext) {
     }
 
     DBG_LOG("EncryptBody: OK b64Len=%lu", (unsigned long)b64Len);
-    return MyString(b64.data());
+    // Используем конструктор с явной длиной: буфер b64 не гарантированно
+    // оканчивается '\0', а strlen по нему читает за границу (UB).
+    return MyString(b64.data(), b64Len);
 }
 
 MyString DecryptBody(const MyString& b64) {

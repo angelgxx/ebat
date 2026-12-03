@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"log"
 	"os"
 	"strings"
 	"time"
@@ -261,7 +260,6 @@ func ListenerCreate(name, host string, port int, protocol, cert, key string) (in
 		return 0, err
 	}
 
-	log.Printf("[listener] created: id=%d name=%s %s:%d protocol=%s", id, name, host, port, protocol)
 	return id, nil
 }
 

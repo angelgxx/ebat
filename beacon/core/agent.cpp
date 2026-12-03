@@ -16,49 +16,12 @@
 #include <windows.h>
 #include <cstdio>
 
-#define AGENT_DBG(fmt, ...) do { \
-    char _agentDbgBuf[512]; \
-    snprintf(_agentDbgBuf, sizeof(_agentDbgBuf), "[AGENT] " fmt "\n", ##__VA_ARGS__); \
-    printf("%s", _agentDbgBuf); \
-    OutputDebugStringA(_agentDbgBuf); \
-} while (0)
+#define AGENT_DBG(fmt, ...) ((void)0)
 
 static void DumpBufferHexAndAscii(const char* tag, const char* data, usize len) {
-    if (!data || len == 0) {
-        AGENT_DBG("%s: <empty len=%llu>", tag, (unsigned long long)len);
-        return;
-    }
-
-    const unsigned char* b = (const unsigned char*)data;
-    AGENT_DBG("%s: len=%llu first4_hex=%02X %02X %02X %02X",
-              tag,
-              (unsigned long long)len,
-              len > 0 ? b[0] : 0,
-              len > 1 ? b[1] : 0,
-              len > 2 ? b[2] : 0,
-              len > 3 ? b[3] : 0);
-
-    const usize chunk = 256;
-    for (usize off = 0; off < len; off += chunk) {
-        usize n = len - off;
-        if (n > chunk) n = chunk;
-
-        char hexBuf[chunk * 3 + 4];
-        char ascBuf[chunk + 1];
-        usize hPos = 0;
-
-        for (usize i = 0; i < n; ++i) {
-            unsigned char ch = b[off + i];
-            hPos += (usize)snprintf(hexBuf + hPos, sizeof(hexBuf) - hPos, "%02X ", (unsigned int)ch);
-            ascBuf[i] = (ch >= 32 && ch < 127) ? (char)ch : '.';
-        }
-        ascBuf[n] = '\0';
-
-        AGENT_DBG("%s [%llu..%llu] ascii: %s",
-                  tag, (unsigned long long)off, (unsigned long long)(off + n - 1), ascBuf);
-        AGENT_DBG("%s [%llu..%llu] hex: %s",
-                  tag, (unsigned long long)off, (unsigned long long)(off + n - 1), hexBuf);
-    }
+    (void)tag;
+    (void)data;
+    (void)len;
 }
 
 static long long UnixTimeNow() {

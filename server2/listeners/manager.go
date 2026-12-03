@@ -72,7 +72,6 @@ func Start(id int64) error {
 	mgr.servers[id] = srv
 	mgr.running[id] = true
 	db.ListenerUpdateStatus(id, "active", "")
-	log.Printf("[listener %s] started on %s:%d (%s)", l.Name, l.Host, l.Port, l.Protocol)
 
 	return nil
 }
@@ -96,7 +95,6 @@ func Stop(id int64) error {
 	delete(mgr.servers, id)
 	delete(mgr.running, id)
 	db.ListenerUpdateStatus(id, "stopped", "")
-	log.Printf("[listener %d] stopped", id)
 
 	return nil
 }
@@ -132,8 +130,6 @@ func RestoreAll() error {
 			if err := Start(l.ID); err != nil {
 				log.Printf("[listener %s] restore failed: %v", l.Name, err)
 				db.ListenerUpdateStatus(l.ID, "error", err.Error())
-			} else {
-				log.Printf("[listener %s] restored on %s:%d (%s)", l.Name, l.Host, l.Port, l.Protocol)
 			}
 		} else {
 			db.ListenerUpdateStatus(l.ID, "stopped", "")

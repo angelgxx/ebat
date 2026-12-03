@@ -11,6 +11,7 @@ import (
 
 	"server/crypto"
 	"server/db"
+	"server/notify"
 )
 
 func extractInfo(data map[string]interface{}) map[string]interface{} {
@@ -23,9 +24,20 @@ func extractInfo(data map[string]interface{}) map[string]interface{} {
 		info["user"] = v
 	}
 	if v, ok := data["IsAdministrator"]; ok && v != nil {
-		if b, ok := v.(bool); ok && b {
-			info["admin"] = 1
-		} else {
+		switch t := v.(type) {
+		case bool:
+			if t {
+				info["admin"] = 1
+			} else {
+				info["admin"] = 0
+			}
+		case float64:
+			if t != 0 {
+				info["admin"] = 1
+			} else {
+				info["admin"] = 0
+			}
+		default:
 			info["admin"] = 0
 		}
 	}
@@ -58,11 +70,7 @@ func HandleRegister(w http.ResponseWriter, r *http.Request) {
 		ip = forwarded
 	}
 
-	log.Printf("[REG] incoming connect from=%s method=%s path=%s ua=%q body_len=%d",
-		ip, r.Method, r.URL.Path, r.UserAgent(), r.ContentLength)
-
 	if r.Method != http.MethodPost {
-		log.Printf("[REG] <- %s: 404 (method not POST: %s)", ip, r.Method)
 		http.NotFound(w, r)
 		return
 	}
@@ -73,8 +81,6 @@ func HandleRegister(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	log.Printf("[REG] read body from=%s bytes=%d", ip, len(body))
-
 	raw, err := crypto.DecryptBody(string(body))
 	if err != nil {
 		log.Printf("[REG] decrypt failed from=%s err=%v -> returning 404", ip, err)
@@ -96,26 +102,23 @@ func HandleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 
 	agentID, _ := data["id"].(string)
-	log.Printf("[REG] parsed action=%q id=%q from=%s", data["action"], agentID, ip)
-
+	isNew := false
 	if agentID == "" {
 		agentID = uuid.NewString()
 		db.AgentCreate(agentID, map[string]interface{}{}, ip)
-		log.Printf("[+] New agent (generated): %s from %s", agentID, ip)
+		isNew = true
 	} else if !db.AgentExists(agentID) {
 		db.AgentCreate(agentID, map[string]interface{}{}, ip)
-		log.Printf("[+] New agent (from agent): %s from %s", agentID, ip)
-	} else {
-		log.Printf("[*] Reconnected: %s from %s", agentID, ip)
+		isNew = true
 	}
 
 	infoData := extractInfo(data)
 	if len(infoData) > 0 {
 		db.AgentUpdateInfo(agentID, infoData, ip)
-		log.Printf("[*] info: host=%v user=%v admin=%v ver=%v",
-			infoData["host"], infoData["user"], infoData["admin"], infoData["version"])
-	} else {
-		log.Printf("[!] info empty — agent didn't send system data")
+	}
+
+	if isNew {
+		notify.NewAgent(agentID, ip, infoData)
 	}
 
 	resp := map[string]interface{}{
@@ -142,7 +145,5 @@ func HandleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html")
-	log.Printf("[REG] <- %s (id=%s): 200 plain_json=%s b64_len=%d",
-		ip, agentID, string(jsonBytes), len(encoded))
 	fmt.Fprint(w, encoded)
 }

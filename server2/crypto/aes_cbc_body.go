@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
-	"log"
 )
 
 // AES-256 ключ (32 байта). Один и тот же на сервере и агенте.
@@ -89,13 +88,6 @@ func DecryptBody(b64 string) ([]byte, error) {
 
 	plaintext := make([]byte, len(ciphertext))
 	cipher.NewCBCDecrypter(block, iv).CryptBlocks(plaintext, ciphertext)
-
-	headLen := len(plaintext)
-	if headLen > 16 {
-		headLen = 16
-	}
-	log.Printf("[CRYPTO] DecryptBody: raw_len=%d iv=%x ct_len=%d pt_first16=%x",
-		len(raw), iv, len(ciphertext), plaintext[:headLen])
 
 	return pkcs7Unpad(plaintext)
 }

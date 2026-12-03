@@ -1,6 +1,7 @@
 package handles
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -24,18 +25,31 @@ func ResultHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := crypto.DecodePayload(string(body))
+	raw, err := crypto.DecryptBody(string(body))
 	if err != nil {
 		log.Println("decode failed:", err)
 		http.NotFound(w, r)
 		return
 	}
 
+	var data map[string]interface{}
+	if err := json.Unmarshal(raw, &data); err != nil {
+		log.Println("json unmarshal failed:", err)
+		http.NotFound(w, r)
+		return
+	}
+
 	agentID, _ := data["id"].(string)
 	if agentID == "" || !db.AgentExists(agentID) {
-		respPayload, err := crypto.EncodePayload(map[string]any{
+		jsonBytes, err := json.Marshal(map[string]any{
 			"status": "unknown",
 		})
+		if err != nil {
+			log.Println("json marshal failed:", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+		respPayload, err := crypto.EncryptBody(jsonBytes)
 		if err != nil {
 			log.Println("encode failed:", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
@@ -77,9 +91,15 @@ func ResultHandler(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("[result] %s: %s", shortID, preview)
 
-	respPayload, err := crypto.EncodePayload(map[string]any{
+	jsonBytes, err := json.Marshal(map[string]any{
 		"status": "ok",
 	})
+	if err != nil {
+		log.Println("json marshal failed:", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	respPayload, err := crypto.EncryptBody(jsonBytes)
 	if err != nil {
 		log.Println("encode failed:", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)

@@ -33,7 +33,7 @@ USE_HTTPS = True
 
 # Хост/порт, который уходит клиенту в stage_local
 C2_HOST   = "192.168.0.104"
-C2_PORT   = 8443
+C2_PORT   = 9443
 
 g_active_servers = []
 g_builds = []
@@ -1156,12 +1156,12 @@ if __name__ == '__main__':
 
     logging.getLogger('werkzeug').setLevel(logging.ERROR)
 
-    c_ok(f'C2 сервер запущен на 0.0.0.0:{8443 if USE_HTTPS else 8081} ({ "HTTPS" if USE_HTTPS else "HTTP" })')
+    c_ok(f'C2 сервер запущен на 0.0.0.0:{9443 if USE_HTTPS else 8081} ({ "HTTPS" if USE_HTTPS else "HTTP" })')
     print(f'{C.GREY}  (Ctrl+C игнорируется, выход — команда {C.CYAN}exit{C.GREY}){C.RESET}')
     print()
     try:
         if USE_HTTPS:
-            app.run(host='0.0.0.0', port=8443, debug=False, threaded=True,
+            app.run(host='0.0.0.0', port=9443, debug=False, threaded=True,
                     ssl_context=(CERT_FILE, KEY_FILE))
         else:
             app.run(host='0.0.0.0', port=8081, debug=False, threaded=True)

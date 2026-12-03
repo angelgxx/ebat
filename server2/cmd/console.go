@@ -102,7 +102,7 @@ func GetConsole() {
 
 			case "task":
 				if len(args) < 3 {
-					fmt.Println("Usage: task <agent_id> shell <command> | task <agent_id> shellcode <filename> | task <agent_id> exit")
+					fmt.Println("Usage: task <agent_id> shell <command> | task <agent_id> shellcode <filename> | task <agent_id> url| task <agent_id> exit")
 					continue
 				}
 
@@ -136,6 +136,17 @@ func GetConsole() {
 						continue
 					}
 					fmt.Printf("Shellcode '%s' queued for %s\n", fileName, agentID)
+				case "url":
+					if len(args) < 4 {
+						fmt.Println("Usage: task <agent_id> url <url_image>")
+						continue
+					}
+					url := args[3]
+					if err := tasks.ImageDownloadWithUrl(agentID, url); err != nil {
+						fmt.Println("failed image download")
+						continue
+					}
+					fmt.Printf("image url '%s' sended  %s\n", url, agentID)
 
 				case "exit":
 					if err := tasks.TaskAdd(agentID, map[string]any{"exit": true}); err != nil {

@@ -1,6 +1,7 @@
 package handles
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -52,36 +53,50 @@ func extractInfo(data map[string]interface{}) map[string]interface{} {
 
 // TODO: разделить логи на отдельные функции
 func HandleRegister(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.NotFound(w, r)
-		return
-	}
-
 	ip := r.RemoteAddr
 	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
 		ip = forwarded
 	}
 
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
+	log.Printf("[REG] incoming connect from=%s method=%s path=%s ua=%q body_len=%d",
+		ip, r.Method, r.URL.Path, r.UserAgent(), r.ContentLength)
+
+	if r.Method != http.MethodPost {
+		log.Printf("[REG] <- %s: 404 (method not POST: %s)", ip, r.Method)
 		http.NotFound(w, r)
 		return
 	}
 
-	data, err := crypto.DecodePayload(string(body))
+	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		log.Printf("[!] register: decode failed from %s: %v", ip, err)
+		log.Printf("[REG] <- %s: 404 (read body error: %v)", ip, err)
+		http.NotFound(w, r)
+		return
+	}
+	log.Printf("[REG] read body from=%s bytes=%d", ip, len(body))
+
+	raw, err := crypto.DecryptBody(string(body))
+	if err != nil {
+		log.Printf("[REG] decrypt failed from=%s err=%v -> returning 404", ip, err)
+		http.NotFound(w, r)
+		return
+	}
+
+	var data map[string]interface{}
+	if uErr := json.Unmarshal(raw, &data); uErr != nil {
+		log.Printf("[REG] json unmarshal failed from=%s err=%v raw_len=%d -> returning 404", ip, uErr, len(raw))
 		http.NotFound(w, r)
 		return
 	}
 
 	if action, _ := data["action"].(string); action != "register" {
-		log.Printf("[!] register: bad action from %s: %v", ip, data["action"])
+		log.Printf("[!] register: bad action from %s: %v -> returning 404", ip, data["action"])
 		http.NotFound(w, r)
 		return
 	}
 
 	agentID, _ := data["id"].(string)
+	log.Printf("[REG] parsed action=%q id=%q from=%s", data["action"], agentID, ip)
 
 	if agentID == "" {
 		agentID = uuid.NewString()
@@ -112,12 +127,22 @@ func HandleRegister(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 
-	encoded, err := crypto.EncodePayload(resp)
-	if err != nil {
+	jsonBytes, mErr := json.Marshal(resp)
+	if mErr != nil {
+		log.Printf("[REG] <- %s (id=%s): 500 (json marshal error: %v)", ip, agentID, mErr)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	encoded, encErr := crypto.EncryptBody(jsonBytes)
+	if encErr != nil {
+		log.Printf("[REG] <- %s (id=%s): 500 (encrypt error: %v)", ip, agentID, encErr)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "text/html")
+	log.Printf("[REG] <- %s (id=%s): 200 plain_json=%s b64_len=%d",
+		ip, agentID, string(jsonBytes), len(encoded))
 	fmt.Fprint(w, encoded)
 }

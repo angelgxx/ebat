@@ -116,6 +116,98 @@ public:
         for (usize i = 0; i < size_; ++i) data_[i].~T();
         size_ = 0;
     }
+
+    // ===== ДОБАВЛЕНО для крипто-движка =====
+
+    void resize(usize new_size) {
+        if (new_size < size_) {
+            for (usize i = new_size; i < size_; ++i) data_[i].~T();
+        } else if (new_size > size_) {
+            if (new_size > capacity_) grow(new_size);
+            for (usize i = size_; i < new_size; ++i) new (&data_[i]) T();
+        }
+        size_ = new_size;
+    }
+
+    void reserve(usize new_capacity) {
+        if (new_capacity > capacity_) grow(new_capacity);
+    }
+
+    T& front() { return data_[0]; }
+    const T& front() const { return data_[0]; }
+
+    T& back() { return data_[size_ - 1]; }
+    const T& back() const { return data_[size_ - 1]; }
+
+    void insert(usize pos, const T& value) {
+        if (pos > size_) return;
+        if (size_ == capacity_) grow(capacity_ == 0 ? 1 : capacity_ * 2);
+        for (usize i = size_; i > pos; --i) {
+            new (&data_[i]) T(data_[i - 1]);
+            data_[i - 1].~T();
+        }
+        new (&data_[pos]) T(value);
+        ++size_;
+    }
+
+    void insert(usize pos, const T* values, usize count) {
+        if (pos > size_ || count == 0) return;
+        if (size_ + count > capacity_) grow((size_ + count) * 2);
+        for (usize i = size_ + count - 1; i >= pos + count; --i) {
+            new (&data_[i]) T(data_[i - count]);
+            data_[i - count].~T();
+        }
+        for (usize i = 0; i < count; ++i) {
+            new (&data_[pos + i]) T(values[i]);
+        }
+        size_ += count;
+    }
+
+    void erase(usize pos) {
+        if (pos >= size_) return;
+        data_[pos].~T();
+        for (usize i = pos; i < size_ - 1; ++i) {
+            new (&data_[i]) T(data_[i + 1]);
+            data_[i + 1].~T();
+        }
+        --size_;
+    }
+
+    void erase(usize first, usize last) {
+        if (first >= last || first >= size_) return;
+        if (last > size_) last = size_;
+        for (usize i = first; i < last; ++i) data_[i].~T();
+        for (usize i = last; i < size_; ++i) {
+            new (&data_[i - (last - first)]) T(data_[i]);
+            data_[i].~T();
+        }
+        size_ -= (last - first);
+    }
+
+    void assign(const T* values, usize count) {
+        clear();
+        if (count > capacity_) grow(count);
+        for (usize i = 0; i < count; ++i) new (&data_[i]) T(values[i]);
+        size_ = count;
+    }
+
+    void append(const T* values, usize count) {
+        if (size_ + count > capacity_) grow((size_ + count) * 2);
+        for (usize i = 0; i < count; ++i) new (&data_[size_ + i]) T(values[i]);
+        size_ += count;
+    }
+
+    bool operator==(const Vector& other) const {
+        if (size_ != other.size_) return false;
+        for (usize i = 0; i < size_; ++i) {
+            if (!(data_[i] == other.data_[i])) return false;
+        }
+        return true;
+    }
+
+    bool operator!=(const Vector& other) const {
+        return !(*this == other);
+    }
 };
 
 #endif

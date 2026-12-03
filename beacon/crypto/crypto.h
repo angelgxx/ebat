@@ -37,10 +37,11 @@ static MyString base64_encode(const Vector<BYTE>& data);
     
 Vector<BYTE> base64_decode(const MyString& b64);
 
+MyString EncryptBody(const MyString& plaintext);
+MyString DecryptBody(const MyString& b64);
 
-
-MyString encode_payload(const MyString& plaintext);
-MyString decode_payload(const MyString& base64_cipher);
+// MyString encode_payload(const MyString& plaintext);
+// MyString decode_payload(const MyString& base64_cipher);
 
 Vector<BYTE> aesCbcDecrypt(
     const Vector<BYTE>& key,

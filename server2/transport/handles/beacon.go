@@ -1,6 +1,7 @@
 package handles
 
 import (
+	"encoding/json"
 	"io"
 	"log"
 	"net/http"
@@ -28,12 +29,14 @@ func BeaconLoopHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := crypto.DecodePayload(string(body))
+	raw, err := crypto.DecryptBody(string(body))
 	if err != nil {
 		log.Println("decode failed:", err)
 		http.NotFound(w, r)
 		return
 	}
+	var data map[string]interface{}
+	json.Unmarshal(raw, &data)
 
 	if action, _ := data["action"].(string); action != "beacon" {
 		log.Println("action failed:", action)
@@ -65,10 +68,9 @@ func BeaconLoopHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	jsonBytes, _ := json.Marshal(map[string]any{"tasks": tasks})
+	respPayload, err := crypto.EncryptBody(jsonBytes)
 
-	respPayload, err := crypto.EncodePayload(map[string]any{
-		"tasks": tasks,
-	})
 	if err != nil {
 		log.Println("encode failed:", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)

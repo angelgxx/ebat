@@ -232,6 +232,11 @@ static bool TaskHandler(AgentConfig &cfg, const Json &task) {
             return true;
         }
         if (action == MyString("exec")) {
+            // авто-старт, если шелл ещё не запущен
+            if (!ShellIsRunning() && !ShellStart()) {
+                ReportResult(cfg, MyString("shell start failed"));
+                return true;
+            }
             // команда + Enter. Вывод стримится через быстрый полл в BeaconLoop.
             MyString full = data;
             full.append("\r\n");

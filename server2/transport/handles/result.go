@@ -6,9 +6,11 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 
 	"server/crypto"
 	"server/db"
+	"server/notify"
 )
 
 func ResultHandler(w http.ResponseWriter, r *http.Request) {
@@ -78,18 +80,12 @@ func ResultHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	runes := []rune(output)
-	preview := string(runes)
-	if len(runes) > 80 {
-		preview = string(runes[:80])
-	}
+	// полный вывод (нормализуем \r\n -> \n, чтобы не ломать raw-терминал)
+	clean := strings.ReplaceAll(output, "\r\n", "\n")
 
-	shortID := agentID
-	if len(agentID) > 8 {
-		shortID = agentID[:8] + "..."
-	}
-
-	log.Printf("[result] %s: %s", shortID, preview)
+	// публикуем событие — консоль сама решит, как показать (в shell-сессии — как есть,
+	// иначе — с префиксом [result])
+	notify.Result(agentID, clean)
 
 	jsonBytes, err := json.Marshal(map[string]any{
 		"status": "ok",

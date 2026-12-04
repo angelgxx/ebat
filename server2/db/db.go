@@ -164,6 +164,34 @@ func ResultAdd(agentID, output string) error {
 	return err
 }
 
+type Result struct {
+	ID      int64
+	AgentID string
+	Output  string
+	Created int64
+}
+
+func ResultList(agentID string) ([]Result, error) {
+	rows, err := DB.Query(
+		"SELECT id, agent_id, output, created FROM results WHERE agent_id = ? ORDER BY id ASC",
+		agentID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var results []Result
+	for rows.Next() {
+		var r Result
+		if err := rows.Scan(&r.ID, &r.AgentID, &r.Output, &r.Created); err != nil {
+			return nil, err
+		}
+		results = append(results, r)
+	}
+	return results, rows.Err()
+}
+
 func ClearAll() error {
 	tx, err := DB.Begin()
 	if err != nil {

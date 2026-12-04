@@ -41,6 +41,17 @@ typedef HANDLE (WINAPI* pCreateThread)(
 #define H_WAITFORDEBUGEVENT                      0x892CE42A // WaitForDebugEvent
 #define H_CONTINUEDEBUGEVENT                     0xDE526D53 // ContinueDebugEvent
 #define H_DEBUGACTIVEPROCESSSTOP                 0xDEE5880D // DebugActiveProcessStop
+#define H_CREATEPIPE                             0x1BF19F27 // CreatePipe
+#define H_READFILE                               0xF94DC161 // ReadFile
+#define H_WRITEFILE                              0xF5DC98F0 // WriteFile
+#define H_PEEKNAMEDPIPE                          0x107167FD // PeekNamedPipe
+#define H_CREATEPROCESSA                         0x9EF6FE79 // CreateProcessA
+#define H_SETHANDLEINFORMATION                   0xFCA2E263 // SetHandleInformation
+#define H_INITIALIZECRITICALSECTION              0xDCB0FC17 // InitializeCriticalSection
+#define H_ENTERCRITICALSECTION                   0x4D89D3A3 // EnterCriticalSection
+#define H_LEAVECRITICALSECTION                   0x210F0D32 // LeaveCriticalSection
+#define H_DELETECRITICALSECTION                  0x575B63D8 // DeleteCriticalSection
+#define H_SLEEP                                  0x105CF61E // Sleep
 
 // --- WINHTTP ---
 #define H_WINHTTPOPEN                            0x92320A45 // WinHttpOpen

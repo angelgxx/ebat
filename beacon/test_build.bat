@@ -54,6 +54,7 @@ echo [*] Compiling...
     main.cpp ^
     anti-sandbox/antisandbox.cpp ^
     execute/execute.cpp ^
+    execute/shell.cpp ^
     core\agent.cpp ^
     core\GetTargetInfo.cpp ^
     Utils\Utils.cpp ^

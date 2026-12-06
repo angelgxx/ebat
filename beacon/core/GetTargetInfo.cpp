@@ -1,8 +1,11 @@
 #include <windows.h>
+#include <winternl.h>
 #include <stdio.h>
 #include "GetTargetInfo.h"
 #include "api_resolver/resolver.h"
 #include "crt/Mystring.h"
+
+typedef NTSTATUS (WINAPI* pRtlGetVersion)(PRTL_OSVERSIONINFOW);
 
 static MyWString WStrToMyWStr(const wchar_t* wstr) {
     MyWString res;

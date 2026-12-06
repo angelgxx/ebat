@@ -1,0 +1,142 @@
+@echo off
+setlocal EnableDelayedExpansion
+
+:: ===========================================================================
+::  Reflective DLL build config
+::  Собирает бикон как reflective DLL (agent.dll), а не как EXE.
+::  Точка входа: beacon\reflective\ReflectiveDll.cpp (DllMain -> BeaconThread)
+::  ReflectiveLoader: beacon\reflective\ReflectiveLoader.c (Stephen Fewer)
+:: ===========================================================================
+
+set AGENT_NAME=%~1
+if "%AGENT_NAME%"=="" set AGENT_NAME=agent
+
+set "BUILD_DIR=%~dp0builds\agents"
+if not exist "%BUILD_DIR%" mkdir "%BUILD_DIR%"
+set "OUT=%BUILD_DIR%\%AGENT_NAME%.dll"
+
+echo ============================================
+echo [*] Build type: REFLECTIVE DLL (x64)
+echo [*] Agent name: %AGENT_NAME%.dll
+echo [*] Output:     %OUT%
+echo ============================================
+
+set "VS_DIR=C:\PROGRA~1\MICROS~1\18\Community"
+set "MSVC_VER=14.51.36231"
+set "CL_EXE=%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\bin\Hostx64\x64\cl.exe"
+set "ML64_EXE=%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\bin\Hostx64\x64\ml64.exe"
+
+if not exist "%CL_EXE%" (
+    echo [-] cl.exe not found: %CL_EXE%
+    pause
+    exit /b 1
+)
+if not exist "%ML64_EXE%" (
+    echo [-] ml64.exe not found: %ML64_EXE%
+    pause
+    exit /b 1
+)
+
+set "SDK_DIR=C:\PROGRA~2\WI3CF2~1\10"
+set "SDK_VER=10.0.26100.0"
+set "INCLUDE=%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\include;%SDK_DIR%\Include\%SDK_VER%\ucrt;%SDK_DIR%\Include\%SDK_VER%\um;%SDK_DIR%\Include\%SDK_VER%\shared;%SDK_DIR%\Include\%SDK_VER%\winrt"
+set "LIB=%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\lib\x64;%SDK_DIR%\Lib\%SDK_VER%\ucrt\x64;%SDK_DIR%\Lib\%SDK_VER%\um\x64"
+
+:: --- MASM: Syscalls.asm ---
+echo [*] Assembling Syscalls.asm...
+"%ML64_EXE%" /c /Fo"sys\Syscalls.obj" /I"%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\include" sys\Syscalls.asm
+if %errorlevel% neq 0 (
+    echo [-] Assembly FAILED
+    pause
+    exit /b 1
+)
+
+:: --- ReflectiveLoader.c (спецфлаги: position-independent, свой DllMain) ---
+echo [*] Compiling ReflectiveLoader.c...
+"%CL_EXE%" /c /O2 /GS- /GL- /guard:cf- /DWIN_X64 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN ^
+    /I. /I reflective /I sys ^
+    /Fo"reflective\ReflectiveLoader.obj" reflective\ReflectiveLoader.c
+if %errorlevel% neq 0 (
+    echo [-] ReflectiveLoader compile FAILED
+    pause
+    exit /b 1
+)
+
+:: --- Все модули бикона + ReflectiveDll.cpp (без main.cpp) ---
+echo [*] Compiling beacon modules...
+
+"%CL_EXE%" /EHsc /MT /GS- /guard:cf- /std:c++17 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN ^
+    /I. ^
+    /I crt ^
+    /I core ^
+    /I network ^
+    /I crypto ^
+    /I Utils ^
+    /I api_resolver ^
+    /I execute ^
+    /I reflective ^
+    /c ^
+    reflective\ReflectiveDll.cpp ^
+    anti-sandbox\antisandbox.cpp ^
+    execute\execute.cpp ^
+    execute\shell.cpp ^
+    core\agent.cpp ^
+    core\GetTargetInfo.cpp ^
+    Utils\Utils.cpp ^
+    Utils\etw_patching.cpp ^
+    sys\Syscalls.cpp ^
+    Utils\json.cpp ^
+    core\AgentConfig.cpp ^
+    execute\steganography.cpp ^
+    api_resolver\resolver.cpp ^
+    network\network.cpp ^
+    crypto\crypto.cpp ^
+    crt\memory.cpp ^
+    crt\string.cpp ^
+    crt\MyWstring.cpp
+
+if %errorlevel% neq 0 (
+    echo [-] Compilation FAILED
+    pause
+    exit /b 1
+)
+
+:: --- Link: DLL ---
+echo [*] Linking reflective DLL...
+
+"%CL_EXE%" /LD ^
+    ReflectiveDll.obj ^
+    reflective\ReflectiveLoader.obj ^
+    antisandbox.obj ^
+    execute.obj ^
+    shell.obj ^
+    agent.obj ^
+    GetTargetInfo.obj ^
+    Utils.obj ^
+    etw_patching.obj ^
+    Syscalls.obj ^
+    json.obj ^
+    AgentConfig.obj ^
+    steganography.obj ^
+    resolver.obj ^
+    network.obj ^
+    crypto.obj ^
+    memory.obj ^
+    string.obj ^
+    MyWstring.obj ^
+    /link /OUT:"%OUT%" /GUARD:NO ^
+    kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib ^
+    winhttp.lib bcrypt.lib crypt32.lib ^
+    ws2_32.lib iphlpapi.lib psapi.lib shlwapi.lib ntdll.lib ^
+    sys\Syscalls.obj
+
+if %errorlevel% neq 0 (
+    echo [-] Linking FAILED
+    pause
+    exit /b 1
+)
+
+echo [+] Done: %OUT%
+dir "%OUT%"
+pause
+endlocal

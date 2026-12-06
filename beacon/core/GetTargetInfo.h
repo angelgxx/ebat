@@ -10,7 +10,8 @@ typedef struct _TargetInfo {
     bool IsAdministrator = false;
 } TargetInfo;
 
-typedef NTSTATUS (WINAPI* pRtlGetVersion)(PRTL_OSVERSIONINFOW);
+// pRtlGetVersion объявлен внутри .cpp (там же включается <winternl.h>,
+// который конфликтует с ReflectiveLoader.h, поэтому не выносим его в заголовок).
 
 TargetInfo GetWinVersion();
 TargetInfo GetTargetInfo();

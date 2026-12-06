@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"server/stage"
 	"server/transport/handles"
 	"sync"
 	"time"
@@ -44,6 +45,11 @@ func Start(id int64) error {
 	mux.HandleFunc("/register", handles.HandleRegister)
 	mux.HandleFunc("/beacon", handles.BeaconLoopHandler)
 	mux.HandleFunc("/result", handles.ResultHandler)
+
+	// стейджинг: картинка с зашифрованной полезной нагрузкой (<<PAYLOAD>>+base64-JSON)
+	mux.HandleFunc("/img/logo.jpg", stage.Handler)
+	// обратная совместимость со старым Flask-сервером (stage_local/../test.jpg)
+	mux.HandleFunc("/test.jpg", stage.Handler)
 
 	srv := &http.Server{
 		Addr:    fmt.Sprintf("%s:%d", l.Host, l.Port),

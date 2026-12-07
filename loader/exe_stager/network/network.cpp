@@ -4,6 +4,7 @@
 #include "network.h"
 #include "crt/Mystring.h"
 #include "api_resolver/resolver.h"
+#include "Utils/config.h"
 #include <stdio.h>
 #ifndef SECURITY_FLAG_IGNORE_UNKNOWN_CA
 #define SECURITY_FLAG_IGNORE_UNKNOWN_CA        0x00000100
@@ -44,7 +45,6 @@ MyString HttpPost(const wchar_t* HOST, const wchar_t* path,
                   INTERNET_PORT port, bool secure)
 {
     MyString response;
-    secure = true;
 
     PVOID whttp = EnsureModuleLoaded(H_WINHTTP_DLL);
     if (!whttp) return response;
@@ -66,9 +66,7 @@ MyString HttpPost(const wchar_t* HOST, const wchar_t* path,
         !MyWinHttpReadData || !MyWinHttpCloseHandle || !MyWinHttpSetOption)
         return response;
 
-    const wchar_t* s_ua = L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                          L"AppleWebKit/537.36 (KHTML, like Gecko) "
-                          L"Chrome/120.0.0.0 Safari/537.36";
+    const wchar_t* s_ua = USER_AGENT;
 
     HINTERNET session = MyWinHttpOpen(
         s_ua,
@@ -78,7 +76,7 @@ MyString HttpPost(const wchar_t* HOST, const wchar_t* path,
         0);
     if (!session) return response;
 
-    {
+    if (secure) {
         DWORD flags = SECURITY_FLAG_IGNORE_UNKNOWN_CA |
                       SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
                       SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
@@ -91,18 +89,19 @@ MyString HttpPost(const wchar_t* HOST, const wchar_t* path,
 
     const wchar_t* s_post = L"POST";
 
+    DWORD reqFlags = secure ? WINHTTP_FLAG_SECURE : 0;
     HINTERNET request = MyWinHttpOpenRequest(
         connect, s_post, path, nullptr,
         WINHTTP_NO_REFERER,
         WINHTTP_DEFAULT_ACCEPT_TYPES,
-        WINHTTP_FLAG_SECURE);
+        reqFlags);
     if (!request) {
         MyWinHttpCloseHandle(connect);
         MyWinHttpCloseHandle(session);
         return response;
     }
 
-    {
+    if (secure) {
         DWORD flags = SECURITY_FLAG_IGNORE_UNKNOWN_CA |
                       SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
                       SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
@@ -152,7 +151,6 @@ MyString HttpGet(const wchar_t* HOST, const wchar_t* path,
                   INTERNET_PORT port, bool secure)
 {
     MyString response;
-    secure = true;
     PVOID whttp = EnsureModuleLoaded(H_WINHTTP_DLL);
     if (!whttp) return response;
 
@@ -173,9 +171,7 @@ MyString HttpGet(const wchar_t* HOST, const wchar_t* path,
         !MyWinHttpReadData || !MyWinHttpCloseHandle || !MyWinHttpSetOption)
         return response;
 
-    const wchar_t* s_ua = L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                          L"AppleWebKit/537.36 (KHTML, like Gecko) "
-                          L"Chrome/120.0.0.0 Safari/537.36";
+    const wchar_t* s_ua = USER_AGENT;
 
     HINTERNET session = MyWinHttpOpen(
         s_ua,
@@ -185,7 +181,7 @@ MyString HttpGet(const wchar_t* HOST, const wchar_t* path,
         0);
     if (!session) return response;
 
-    {
+    if (secure) {
         DWORD flags = SECURITY_FLAG_IGNORE_UNKNOWN_CA |
                       SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
                       SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
@@ -198,18 +194,19 @@ MyString HttpGet(const wchar_t* HOST, const wchar_t* path,
 
     const wchar_t* s_get = L"GET";
 
+    DWORD reqFlags = secure ? WINHTTP_FLAG_SECURE : 0;
     HINTERNET request = MyWinHttpOpenRequest(
         connect, s_get, path, nullptr,
         WINHTTP_NO_REFERER,
         WINHTTP_DEFAULT_ACCEPT_TYPES,
-        WINHTTP_FLAG_SECURE);
+        reqFlags);
     if (!request) {
         MyWinHttpCloseHandle(connect);
         MyWinHttpCloseHandle(session);
         return response;
     }
 
-    {
+    if (secure) {
         DWORD flags = SECURITY_FLAG_IGNORE_UNKNOWN_CA |
                       SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
                       SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |

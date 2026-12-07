@@ -4,7 +4,8 @@ setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 set "OUT_DIR=%CD%\builds\"
-set "OUT=%OUT_DIR%\bghelper.exe"
+if not defined BUILD_OUT_NAME set "BUILD_OUT_NAME=bghelper.exe"
+set "OUT=%OUT_DIR%%BUILD_OUT_NAME%"
 set "OBJ_DIR=object_exe"
 
 if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
@@ -121,10 +122,10 @@ if !errorlevel! neq 0 goto :error
 
 echo [+] Done: %OUT%
 dir "%OUT%"
-pause
+if not defined NO_PAUSE pause
 exit /b 0
 
 :error
 echo [-] Build error!
-pause
+if not defined NO_PAUSE pause
 exit /b 1

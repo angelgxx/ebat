@@ -1,8 +1,9 @@
 #include "AgentConfig.h"
+#include "AgentId.h"
 
 AgentConfig GetAgentConfig() {
     AgentConfig config;
-    config.AgentID            = AGENT_ID;
+    config.AgentID            = ComputeAgentId();
     config.HOST               = LHOST;
     config.PORT               = LPORT;
     config.RegisterEndpoint   = REGISTER_ENDPOINT;

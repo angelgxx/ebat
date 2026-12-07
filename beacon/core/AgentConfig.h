@@ -4,7 +4,10 @@
 #include "crt/Mystring.h"
 #include "crt/MyWstring.h"
 
-#define AGENT_ID             "1ef17111-ac7d-422d-b59d-6c6a47358fd7"
+// AGENT_ID больше не задаётся на этапе сборки:
+// ID вычисляется на старте как UUIDv5(MachineGuid + username) —
+// детерминированный, одинаковый при каждом запуске на данной машине.
+// См. core/AgentId.h / ComputeAgentId().
 #define LHOST                L"192.168.0.104"
 #define LPORT                8443
 #define REGISTER_ENDPOINT    L"/register"

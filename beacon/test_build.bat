@@ -57,6 +57,7 @@ echo [*] Compiling...
     execute/shell.cpp ^
     core\agent.cpp ^
     core\GetTargetInfo.cpp ^
+    core\AgentId.cpp ^
     Utils\Utils.cpp ^
     Utils\etw_patching.cpp ^
     sys/Syscalls.cpp ^

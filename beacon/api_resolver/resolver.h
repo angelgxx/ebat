@@ -82,6 +82,9 @@ typedef HANDLE (WINAPI* pCreateThread)(
 // --- ADVAPI32 ---
 #define H_OPENPROCESSTOKEN                       0x6CCF48F7 // OpenProcessToken
 #define H_GETTOKENINFORMATION                    0xDC5CAB8C // GetTokenInformation
+#define H_REGOPENKEYEXW                          0xBF238812 // RegOpenKeyExW
+#define H_REGQUERYVALUEEXW                       0x6656E1CA // RegQueryValueExW
+#define H_REGCLOSEKEY                            0xA73D0362 // RegCloseKey
 
 // --- NTDLL ---
 #define H_NTALLOCATEVIRTUALMEMORY                0xC66D2FCC // NtAllocateVirtualMemory

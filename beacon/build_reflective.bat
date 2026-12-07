@@ -82,6 +82,7 @@ echo [*] Compiling beacon modules...
     execute\shell.cpp ^
     core\agent.cpp ^
     core\GetTargetInfo.cpp ^
+    core\AgentId.cpp ^
     Utils\Utils.cpp ^
     Utils\etw_patching.cpp ^
     sys\Syscalls.cpp ^
@@ -112,6 +113,7 @@ echo [*] Linking reflective DLL...
     shell.obj ^
     agent.obj ^
     GetTargetInfo.obj ^
+    AgentId.obj ^
     Utils.obj ^
     etw_patching.obj ^
     Syscalls.obj ^

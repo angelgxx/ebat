@@ -2,7 +2,6 @@
 #include <wincrypt.h>
 #include <bcrypt.h>
 #include <stdint.h>
-#include <cstdio>
 
 #include "crypto.h"
 #include "crt/vector.h"
@@ -18,8 +17,6 @@ static const BYTE g_bodyKey[32] = {
     0x5e, 0x2f, 0x7a, 0x1c, 0x9b, 0x4d, 0x6e, 0x2a,
     0x8f, 0x1d, 0x7c, 0x3e, 0x5a, 0x2b, 0x9d, 0x4f,
 };
-
-#define DBG_LOG(fmt, ...) ((void)0)
 
 static PVOID EnsureModuleLoaded(DWORD moduleHash) {
     PVOID base = GetModuleBaseByHash(moduleHash, false);
@@ -141,53 +138,41 @@ MyString decode_payload(const MyString& base64_cipher) {
 
 static Vector<BYTE> pkcs7Pad(const Vector<BYTE>& data) {
     usize pad = 16 - (data.size() % 16);
-    DBG_LOG("pkcs7Pad: in_size=%llu, pad=%llu", (unsigned long long)data.size(), (unsigned long long)pad);
-
+    
     Vector<BYTE> out = data;
 
     for (usize i = 0; i < pad; ++i) {
         out.push_back((BYTE)pad);
     }
 
-    DBG_LOG("pkcs7Pad: out_size=%llu", (unsigned long long)out.size());
-    return out;
+        return out;
 }
 
 static bool pkcs7Unpad(Vector<BYTE>& data) {
-    DBG_LOG("pkcs7Unpad: enter size=%llu, empty=%d, mod16=%llu",
-            (unsigned long long)data.size(), (int)data.empty(), (unsigned long long)(data.size() % 16));
-
+    
     if (data.empty() || data.size() % 16 != 0) {
-        DBG_LOG("pkcs7Unpad: FAIL invalid size (%llu)", (unsigned long long)data.size());
-        return false;
+                return false;
     }
 
     BYTE pad = data.back();
-    DBG_LOG("pkcs7Unpad: last_byte (pad)=0x%02X (%u)", (unsigned int)pad, (unsigned int)pad);
-
+    
     if (pad == 0 || pad > 16 || pad > data.size()) {
-        DBG_LOG("pkcs7Unpad: FAIL pad out of range (%u) for size=%llu",
-                (unsigned int)pad, (unsigned long long)data.size());
-        return false;
+                return false;
     }
 
     for (usize i = 0; i < pad; ++i) {
         BYTE b = data[data.size() - 1 - i];
         if (b != pad) {
-            DBG_LOG("pkcs7Unpad: FAIL mismatch at offset from end %llu: got 0x%02X (%u), expected 0x%02X (%u)",
-                    (unsigned long long)i, (unsigned int)b, (unsigned int)b, (unsigned int)pad, (unsigned int)pad);
-            return false;
+                        return false;
         }
     }
 
     data.resize(data.size() - pad);
-    DBG_LOG("pkcs7Unpad: OK new_size=%llu", (unsigned long long)data.size());
-    return true;
+        return true;
 }
 
 MyString EncryptBody(const MyString& plaintext) {
-    DBG_LOG("EncryptBody: enter plain_size=%llu", (unsigned long long)plaintext.size());
-
+    
     Vector<BYTE> input;
 
     input.append(
@@ -196,14 +181,8 @@ MyString EncryptBody(const MyString& plaintext) {
     );
 
     input = pkcs7Pad(input);
-    DBG_LOG("EncryptBody: after pkcs7Pad size=%llu", (unsigned long long)input.size());
-    if (input.size() >= 16) {
-        DBG_LOG("EncryptBody: input_first16=%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X",
-                input[0], input[1], input[2], input[3],
-                input[4], input[5], input[6], input[7],
-                input[8], input[9], input[10], input[11],
-                input[12], input[13], input[14], input[15]);
-    }
+        if (input.size() >= 16) {
+            }
 
     BYTE iv[16];
     BYTE iv_copy[16];
@@ -215,13 +194,9 @@ MyString EncryptBody(const MyString& plaintext) {
         BCRYPT_USE_SYSTEM_PREFERRED_RNG
     );
     if (rngSt != 0) {
-        DBG_LOG("EncryptBody: FAIL BCryptGenRandom st=0x%08X", (unsigned int)rngSt);
-        return MyString("");
+                return MyString("");
     }
-    DBG_LOG("EncryptBody: IV=%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X",
-            iv[0], iv[1], iv[2], iv[3], iv[4], iv[5], iv[6], iv[7],
-            iv[8], iv[9], iv[10], iv[11], iv[12], iv[13], iv[14], iv[15]);
-
+    
     // BCryptEncrypt в режиме CBC модифицирует буфер iv по месту
     // (подставляет туда последний блок шифротекста для чейнинга),
     // поэтому сохраняем исходный IV ДО шифрования.
@@ -237,8 +212,7 @@ MyString EncryptBody(const MyString& plaintext) {
         0
     );
     if (algSt != 0) {
-        DBG_LOG("EncryptBody: FAIL BCryptOpenAlgorithmProvider st=0x%08X", (unsigned int)algSt);
-        return MyString("");
+                return MyString("");
     }
 
     static const WCHAR kChainingModeCbc[] = L"ChainingModeCBC";
@@ -250,8 +224,7 @@ MyString EncryptBody(const MyString& plaintext) {
         0
     );
     if (propSt != 0) {
-        DBG_LOG("EncryptBody: FAIL BCryptSetProperty st=0x%08X", (unsigned int)propSt);
-        BCryptCloseAlgorithmProvider(hAlg, 0);
+                BCryptCloseAlgorithmProvider(hAlg, 0);
         return MyString("");
     }
 
@@ -265,8 +238,7 @@ MyString EncryptBody(const MyString& plaintext) {
         0
     );
     if (keySt != 0) {
-        DBG_LOG("EncryptBody: FAIL BCryptGenerateSymmetricKey st=0x%08X", (unsigned int)keySt);
-        BCryptCloseAlgorithmProvider(hAlg, 0);
+                BCryptCloseAlgorithmProvider(hAlg, 0);
         return MyString("");
     }
 
@@ -291,25 +263,16 @@ MyString EncryptBody(const MyString& plaintext) {
     BCryptCloseAlgorithmProvider(hAlg, 0);
 
     if (st != 0) {
-        DBG_LOG("EncryptBody: FAIL BCryptEncrypt st=0x%08X, inLen=%u, ctBuf=%u",
-                (unsigned int)st, (unsigned int)input.size(), (unsigned int)ciphertext.size());
-        return MyString("");
+                return MyString("");
     }
-    DBG_LOG("EncryptBody: BCryptEncrypt OK outLen=%u", (unsigned int)outLen);
-    if (outLen >= 16) {
-        DBG_LOG("EncryptBody: ct_first16=%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X",
-                ciphertext[0], ciphertext[1], ciphertext[2], ciphertext[3],
-                ciphertext[4], ciphertext[5], ciphertext[6], ciphertext[7],
-                ciphertext[8], ciphertext[9], ciphertext[10], ciphertext[11],
-                ciphertext[12], ciphertext[13], ciphertext[14], ciphertext[15]);
-    }
+        if (outLen >= 16) {
+            }
 
     Vector<BYTE> result;
 
     result.append(iv_copy, 16);
     result.append(ciphertext.data(), outLen);
-    DBG_LOG("EncryptBody: result size=%llu (16 IV + %u CT)", (unsigned long long)result.size(), (unsigned int)outLen);
-
+    
     DWORD b64Len = 0;
 
     if (!CryptBinaryToStringA(
@@ -319,8 +282,7 @@ MyString EncryptBody(const MyString& plaintext) {
         NULL,
         &b64Len
     )) {
-        DBG_LOG("EncryptBody: FAIL CryptBinaryToStringA(query) err=%lu", GetLastError());
-        return MyString("");
+                return MyString("");
     }
 
     Vector<char> b64(b64Len + 1);
@@ -332,20 +294,16 @@ MyString EncryptBody(const MyString& plaintext) {
         b64.data(),
         &b64Len
     )) {
-        DBG_LOG("EncryptBody: FAIL CryptBinaryToStringA(write) err=%lu", GetLastError());
-        return MyString("");
+                return MyString("");
     }
 
-    DBG_LOG("EncryptBody: OK b64Len=%lu", (unsigned long)b64Len);
-    // Используем конструктор с явной длиной: буфер b64 не гарантированно
+        // Используем конструктор с явной длиной: буфер b64 не гарантированно
     // оканчивается '\0', а strlen по нему читает за границу (UB).
     return MyString(b64.data(), b64Len);
 }
 
 MyString DecryptBody(const MyString& b64) {
-    DBG_LOG("DecryptBody: enter b64_len=%llu, c_str_null=%d",
-            (unsigned long long)b64.size(), (int)(b64.c_str() == nullptr));
-
+    
     DWORD binLen = 0;
 
     if (!CryptStringToBinaryA(
@@ -357,11 +315,9 @@ MyString DecryptBody(const MyString& b64) {
         NULL,
         NULL
     )) {
-        DBG_LOG("DecryptBody: FAIL CryptStringToBinaryA(query) err=%lu", GetLastError());
-        return MyString("");
+                return MyString("");
     }
-    DBG_LOG("DecryptBody: binLen=%lu", (unsigned long)binLen);
-
+    
     Vector<BYTE> raw(binLen);
 
     if (!CryptStringToBinaryA(
@@ -373,24 +329,18 @@ MyString DecryptBody(const MyString& b64) {
         NULL,
         NULL
     )) {
-        DBG_LOG("DecryptBody: FAIL CryptStringToBinaryA(write) err=%lu", GetLastError());
-        return MyString("");
+                return MyString("");
     }
-    DBG_LOG("DecryptBody: decoded binLen=%lu, raw.size()=%llu", (unsigned long)binLen, (unsigned long long)raw.size());
-
+    
     if (binLen < 32 || (binLen - 16) % 16 != 0) {
-        DBG_LOG("DecryptBody: FAIL invalid binLen=%lu (need >=32 and (binLen-16)%%16==0, rem=%lu)",
-                (unsigned long)binLen, (unsigned long)((binLen >= 16) ? ((binLen - 16) % 16) : binLen));
-        return MyString("");
+                return MyString("");
     }
 
     BYTE* iv = raw.data();
     BYTE* ciphertext = raw.data() + 16;
 
     ULONG ctLen = binLen - 16;
-    DBG_LOG("DecryptBody: ctLen=%lu, IV=%02X%02X%02X%02X%02X%02X%02X%02X...",
-            (unsigned long)ctLen, iv[0], iv[1], iv[2], iv[3], iv[4], iv[5], iv[6], iv[7]);
-
+    
     BCRYPT_ALG_HANDLE hAlg = NULL;
     BCRYPT_KEY_HANDLE hKey = NULL;
 
@@ -401,8 +351,7 @@ MyString DecryptBody(const MyString& b64) {
         0
     );
     if (algSt != 0) {
-        DBG_LOG("DecryptBody: FAIL BCryptOpenAlgorithmProvider st=0x%08X", (unsigned int)algSt);
-        return MyString("");
+                return MyString("");
     }
 
     static const WCHAR kChainingModeCbc[] = L"ChainingModeCBC";
@@ -414,8 +363,7 @@ MyString DecryptBody(const MyString& b64) {
         0
     );
     if (propSt != 0) {
-        DBG_LOG("DecryptBody: FAIL BCryptSetProperty st=0x%08X", (unsigned int)propSt);
-        BCryptCloseAlgorithmProvider(hAlg, 0);
+                BCryptCloseAlgorithmProvider(hAlg, 0);
         return MyString("");
     }
 
@@ -429,8 +377,7 @@ MyString DecryptBody(const MyString& b64) {
         0
     );
     if (keySt != 0) {
-        DBG_LOG("DecryptBody: FAIL BCryptGenerateSymmetricKey st=0x%08X", (unsigned int)keySt);
-        BCryptCloseAlgorithmProvider(hAlg, 0);
+                BCryptCloseAlgorithmProvider(hAlg, 0);
         return MyString("");
     }
 
@@ -455,21 +402,16 @@ MyString DecryptBody(const MyString& b64) {
     BCryptCloseAlgorithmProvider(hAlg, 0);
 
     if (st != 0) {
-        DBG_LOG("DecryptBody: FAIL BCryptDecrypt st=0x%08X, ctLen=%lu, ptBuf=%llu",
-                (unsigned int)st, (unsigned long)ctLen, (unsigned long long)plaintext.size());
-        return MyString("");
+                return MyString("");
     }
-    DBG_LOG("DecryptBody: BCryptDecrypt OK outLen=%lu", (unsigned long)outLen);
-
+    
     plaintext.resize(outLen);
 
     if (!pkcs7Unpad(plaintext)) {
-        DBG_LOG("DecryptBody: FAIL pkcs7Unpad after BCryptDecrypt (outLen=%lu)", (unsigned long)outLen);
-        return MyString("");
+                return MyString("");
     }
 
-    DBG_LOG("DecryptBody: OK final plain_size=%llu", (unsigned long long)plaintext.size());
-    return MyString(
+        return MyString(
         (const char*)plaintext.data(),
         plaintext.size()
     );

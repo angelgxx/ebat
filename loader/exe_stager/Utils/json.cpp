@@ -1,8 +1,6 @@
 #include "json.h"
 #include "mymemory.h"
 
-// ===================== helpers =====================
-
 static void escape_json(const MyString& src, MyString& dst) {
     dst.append("\"");
     for (usize i = 0; i < src.size(); ++i) {
@@ -30,8 +28,6 @@ static void num_to_str(double v, MyString& out) {
     out.append(buf);
 }
 
-// ===================== constructors =====================
-
 Json::Json()
     : type(JsonType::Null), num_val(0), bool_val(false) {}
 
@@ -53,14 +49,10 @@ Json::Json(long long v)
 Json::Json(double v)
     : type(JsonType::Number), num_val(v), bool_val(false) {}
 
-// ===================== assignment =====================
-
 Json& Json::operator=(int v)        { type = JsonType::Number;  num_val = (double)v; return *this; }
 Json& Json::operator=(long v)       { type = JsonType::Number;  num_val = (double)v; return *this; }
 Json& Json::operator=(long long v)  { type = JsonType::Number;  num_val = (double)v; return *this; }
 Json& Json::operator=(double v)     { type = JsonType::Number;  num_val = v;         return *this; }
-
-// ===================== object access =====================
 
 Json& Json::operator[](const MyString& key) {
     if (type == JsonType::Null) type = JsonType::Object;
@@ -86,8 +78,6 @@ bool Json::contains(const MyString& key) const {
 bool Json::contains(const char* key) const {
     return contains(MyString(key));
 }
-
-// ===================== value =====================
 
 MyString Json::value(const MyString& key, const MyString& def) const {
     for (usize i = 0; i < keys.size(); ++i) {
@@ -133,12 +123,8 @@ long long Json::value(const char* key, long long def) const {
     return def;
 }
 
-// ===================== introspection =====================
-
 bool Json::is_object() const { return type == JsonType::Object; }
 bool Json::is_array()  const { return type == JsonType::Array;  }
-
-// ===================== dump =====================
 
 MyString Json::dump() const {
     MyString out;
@@ -168,8 +154,6 @@ MyString Json::dump() const {
     }
     return out;
 }
-
-// ===================== parser =====================
 
 class JsonParser {
 private:

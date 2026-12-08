@@ -22,9 +22,6 @@
 #define WINHTTP_OPTION_SECURITY_FLAGS          31
 #endif
 
-
-
-
 static PVOID EnsureModuleLoaded(DWORD moduleHash) {
     PVOID base = GetModuleBaseByHash(moduleHash, false);
     if (base) return base;
@@ -143,9 +140,6 @@ MyString HttpPost(const wchar_t* HOST, const wchar_t* path,
     MyWinHttpCloseHandle(session);
     return response;
 }
-
-
-
 
 MyString HttpGet(const wchar_t* HOST, const wchar_t* path,
                   INTERNET_PORT port, bool secure)

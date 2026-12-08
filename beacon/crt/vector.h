@@ -117,8 +117,6 @@ public:
         size_ = 0;
     }
 
-    // ===== ДОБАВЛЕНО для крипто-движка =====
-
     void resize(usize new_size) {
         if (new_size < size_) {
             for (usize i = new_size; i < size_; ++i) data_[i].~T();

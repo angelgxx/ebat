@@ -1,14 +1,10 @@
 #pragma once
 #include <windows.h>
-#include <wininet.h>        
+#include <wininet.h>
 #include "crt/Mystring.h"
 #include "crt/MyWstring.h"
 #include "Utils/obfuscate.h"
 
-// AGENT_ID больше не задаётся на этапе сборки:
-// ID вычисляется на старте как UUIDv5(MachineGuid + username) —
-// детерминированный, одинаковый при каждом запуске на данной машине.
-// См. core/AgentId.h / ComputeAgentId().
 #define LHOST                AY_OBFUSCATE(L"192.168.0.104")
 #define LPORT                8443
 #define REGISTER_ENDPOINT    AY_OBFUSCATE(L"/register")

@@ -1,9 +1,7 @@
 #include <windows.h>
 #include "Mystring.h"
 #include "resolver.h"
-#include <winhttp.h>          // ← ИМЕННО ЭТО НЕ ХВАТАЕТ (INTERNET_PORT, HINTERNET)
-
-
+#include <winhttp.h>
 
 typedef HINTERNET (WINAPI *pWinHttpOpen)(
     LPCWSTR, DWORD, LPCWSTR, LPCWSTR, DWORD);
@@ -26,7 +24,6 @@ typedef BOOL (WINAPI *pWinHttpReadData)(
 typedef BOOL (WINAPI *pWinHttpCloseHandle)(
     HINTERNET);
 
-
 #pragma once
 #include <windows.h>
 #include <winhttp.h>
@@ -35,7 +32,6 @@ typedef BOOL (WINAPI *pWinHttpCloseHandle)(
 MyString HttpPost(const wchar_t* HOST, const wchar_t* path,
                   const MyString& data,
                   INTERNET_PORT port, bool secure);
-
 
 MyString HttpGet(const wchar_t* HOST, const wchar_t* path,
                   INTERNET_PORT port, bool secure);

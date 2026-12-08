@@ -1,9 +1,5 @@
 #include "antisandbox.h"
 
-
-
-
-
 bool SleepDetection(){
     ULONGLONG t1 = GetTickCount64();
     Sleep(3000);
@@ -13,9 +9,8 @@ bool SleepDetection(){
         return true;
     }
     return false;
-    
-}
 
+}
 
 bool MouseDetection(){
     POINT p1;

@@ -3,13 +3,11 @@
 #define ETW_PATCH_H
 
 #include <windows.h>
- 
+
 bool SetHWBP(PVOID Address, int regIndex);
 
- 
 LONG WINAPI VEHandler(PEXCEPTION_POINTERS pExceptionInfo);
 
- 
 bool etwpatching();
 
-#endif 
+#endif

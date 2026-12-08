@@ -56,7 +56,7 @@ bool etwpatching() {
     if (g_vehInstalled) return true;
 
     if (!AddVectoredExceptionHandler(1, VEHandler)) {
-         
+
         return false;
     }
     g_vehInstalled = true;
@@ -66,19 +66,15 @@ bool etwpatching() {
         return false;
     }
 
-     
     if (!g_EtwEventWrite) {
-         
+
         return false;
     }
-
-     
 
     if (!SetHWBP(g_EtwEventWrite, 0)) {
-         
+
         return false;
     }
 
-     
     return true;
 }

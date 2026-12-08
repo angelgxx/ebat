@@ -4,7 +4,6 @@
 
 #include <windows.h>
 
-
 static int my_strncmp(const char* a, const char* b, usize n) {
     for (usize i = 0; i < n; ++i) {
         if (a[i] != b[i]) return (unsigned char)a[i] - (unsigned char)b[i];
@@ -12,7 +11,6 @@ static int my_strncmp(const char* a, const char* b, usize n) {
     }
     return 0;
 }
-
 
 struct RawEntry {
     DWORD rva;
@@ -23,7 +21,6 @@ struct RawEntry {
 };
 
 SyscallTableByHash g_Table;
-
 
 bool BuildSyscallTable(const wchar_t* moduleName, SyscallTableByHash& out)
 {
@@ -131,11 +128,10 @@ bool BuildSyscallTable(const wchar_t* moduleName, SyscallTableByHash& out)
     return true;
 }
 
-
 bool EnsureSyscallTable()
 {
     if (g_Table.entries.empty()) {
-        // Каждый символ записывается на стек индивидуально в рантайме
+
         wchar_t s_ntdll[10];
         s_ntdll[0] = L'n';
         s_ntdll[1] = L't';
@@ -152,7 +148,6 @@ bool EnsureSyscallTable()
     }
     return !g_Table.entries.empty();
 }
-
 
 const SyscallEntry* FindSyscallByHash(const SyscallTableByHash& table, DWORD hash)
 {

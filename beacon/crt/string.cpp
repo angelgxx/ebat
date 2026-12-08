@@ -111,13 +111,12 @@ void MyString::append(const char* str, usize len) {
 
     usize new_size = size_ + len;
 
-    // хватает ли capacity (нужен +1 под '\0')
     if (new_size + 1 > capacity_) {
         usize new_cap = capacity_ == 0 ? (new_size + 1) : capacity_;
         while (new_cap < new_size + 1) new_cap *= 2;
 
         char* new_data = static_cast<char*>(my_malloc(new_cap));
-        if (!new_data) return;   // аллокация не удалась — выходим
+        if (!new_data) return;
 
         if (data_) {
             my_memcpy_str(new_data, data_, size_);

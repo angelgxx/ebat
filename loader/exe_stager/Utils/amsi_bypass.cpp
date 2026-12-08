@@ -32,7 +32,7 @@ bool SetHWBP(PVOID address, int regIndex) {
 
     *dr = reinterpret_cast<DWORD_PTR>(address);
     int shift = regIndex * 2;
-    ctx.Dr7 = (ctx.Dr7 & ~(0x3ull << shift)) | (0x1ull << shift); 
+    ctx.Dr7 = (ctx.Dr7 & ~(0x3ull << shift)) | (0x1ull << shift);
     int rwLenShift = 16 + (regIndex * 4);
     ctx.Dr7 &= ~(0xFull << rwLenShift);
     ctx.Dr6 = 0;

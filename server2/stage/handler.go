@@ -7,10 +7,6 @@ import (
 	"strings"
 )
 
-// Handler отдаёт стейджинг-картинку. Тело — тот же JPEG с дописанным
-// <<PAYLOAD>>+base64-JSON (см. stage.go).
-//
-// Подключается как: mux.HandleFunc("/test.jpg", stage.Handler)
 func Handler(w http.ResponseWriter, r *http.Request) {
 	img, err := Serve()
 	if err != nil {

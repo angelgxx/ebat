@@ -16,7 +16,7 @@ import (
 
 type Manager struct {
 	mu      sync.Mutex
-	servers map[int64]*http.Server // id → server
+	servers map[int64]*http.Server
 	running map[int64]bool
 }
 
@@ -46,9 +46,8 @@ func Start(id int64) error {
 	mux.HandleFunc("/beacon", handles.BeaconLoopHandler)
 	mux.HandleFunc("/result", handles.ResultHandler)
 
-	// стейджинг: картинка с зашифрованной полезной нагрузкой (<<PAYLOAD>>+base64-JSON)
 	mux.HandleFunc("/img/logo.jpg", stage.Handler)
-	// обратная совместимость со старым Flask-сервером (stage_local/../test.jpg)
+
 	mux.HandleFunc("/test.jpg", stage.Handler)
 
 	srv := &http.Server{

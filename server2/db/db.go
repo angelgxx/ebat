@@ -58,6 +58,24 @@ func Init(path string) error {
         started_at  INTEGER DEFAULT 0,
         stopped_at  INTEGER DEFAULT 0,
         error_msg   TEXT DEFAULT ''
+    );
+
+    -- Глобальные задачи: рассылаются каждому агенту ровно один раз
+    -- (в т.ч. новым, зарегистрировавшимся позже). dedupe_hash — чтобы
+    -- при старте сервера не дублировать одну и ту же задачу.
+    CREATE TABLE IF NOT EXISTS global_tasks (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        payload     TEXT NOT NULL,
+        dedupe_hash TEXT NOT NULL UNIQUE,
+        created     INTEGER NOT NULL
+    );
+
+    -- Учёт доставки глобальной задачи конкретному агенту.
+    CREATE TABLE IF NOT EXISTS global_delivered (
+        task_id     INTEGER NOT NULL,
+        agent_id    TEXT NOT NULL,
+        created     INTEGER NOT NULL,
+        PRIMARY KEY (task_id, agent_id)
     );`
 
 	_, err = DB.Exec(schema)
@@ -210,6 +228,109 @@ func ClearAll() error {
 	return tx.Commit()
 }
 
+type GlobalTask struct {
+	ID         int64
+	Payload    string
+	DedupeHash string
+	Created    int64
+}
+
+func GlobalTaskAdd(payloadJSON, dedupeHash string) (int64, bool, error) {
+	now := time.Now().Unix()
+	res, err := DB.Exec(
+		"INSERT OR IGNORE INTO global_tasks (payload, dedupe_hash, created) VALUES (?, ?, ?)",
+		payloadJSON, dedupeHash, now,
+	)
+	if err != nil {
+		return 0, false, err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+
+		var id int64
+		_ = DB.QueryRow("SELECT id FROM global_tasks WHERE dedupe_hash = ?", dedupeHash).Scan(&id)
+		return id, false, nil
+	}
+	id, _ := res.LastInsertId()
+	return id, true, nil
+}
+
+func GlobalTasksPending(agentID string) ([]map[string]any, error) {
+	rows, err := DB.Query(
+		`SELECT g.id, g.payload FROM global_tasks g
+         WHERE NOT EXISTS (
+             SELECT 1 FROM global_delivered d
+             WHERE d.task_id = g.id AND d.agent_id = ?
+         )
+         ORDER BY g.id ASC`, agentID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	type pending struct {
+		id      int64
+		payload string
+	}
+	var list []pending
+	for rows.Next() {
+		var p pending
+		if err := rows.Scan(&p.id, &p.payload); err != nil {
+			return nil, err
+		}
+		list = append(list, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	now := time.Now().Unix()
+	out := make([]map[string]any, 0, len(list))
+	for _, p := range list {
+
+		_, err := DB.Exec(
+			"INSERT OR IGNORE INTO global_delivered (task_id, agent_id, created) VALUES (?, ?, ?)",
+			p.id, agentID, now,
+		)
+		if err != nil {
+			return nil, err
+		}
+		var item map[string]any
+		if err := json.Unmarshal([]byte(p.payload), &item); err != nil {
+			continue
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+func GlobalTaskList() ([]GlobalTask, error) {
+	rows, err := DB.Query("SELECT id, payload, dedupe_hash, created FROM global_tasks ORDER BY id ASC")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []GlobalTask
+	for rows.Next() {
+		var g GlobalTask
+		if err := rows.Scan(&g.ID, &g.Payload, &g.DedupeHash, &g.Created); err != nil {
+			return nil, err
+		}
+		out = append(out, g)
+	}
+	return out, rows.Err()
+}
+
+func GlobalTaskClear() error {
+	if _, err := DB.Exec("DELETE FROM global_tasks"); err != nil {
+		return err
+	}
+	_, err := DB.Exec("DELETE FROM global_delivered")
+	return err
+}
+
 type Listener struct {
 	ID        int64
 	Name      string
@@ -274,8 +395,8 @@ func ListenerCreate(name, host string, port int, protocol, cert, key string) (in
 
 	now := time.Now().Unix()
 	res, err := DB.Exec(
-		`INSERT INTO listeners 
-         (name, host, port, protocol, cert_file, key_file, status, created) 
+		`INSERT INTO listeners
+         (name, host, port, protocol, cert_file, key_file, status, created)
          VALUES (?, ?, ?, ?, ?, ?, 'stopped', ?)`,
 		name, host, port, protocol, cert, key, now,
 	)

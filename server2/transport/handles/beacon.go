@@ -51,7 +51,6 @@ func BeaconLoopHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !db.AgentExists(agentID) {
-		log.Println("id not found:", agentID)
 		http.NotFound(w, r)
 		return
 	}
@@ -68,6 +67,14 @@ func BeaconLoopHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+
+	globals, err := db.GlobalTasksPending(agentID)
+	if err != nil {
+		log.Println("global tasks failed:", err)
+	} else if len(globals) > 0 {
+		tasks = append(tasks, globals...)
+	}
+
 	jsonBytes, _ := json.Marshal(map[string]any{"tasks": tasks})
 	respPayload, err := crypto.EncryptBody(jsonBytes)
 

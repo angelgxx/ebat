@@ -37,13 +37,13 @@ DWORD GetPidByName(const wchar_t* name) {
     PVOID k32 = GetModuleBaseByHash(H_KERNEL32_DLL, false);
     if (!k32) return 0;
 
-    pCreateToolhelp32Snapshot MyCreateToolhelp32Snapshot = 
+    pCreateToolhelp32Snapshot MyCreateToolhelp32Snapshot =
         (pCreateToolhelp32Snapshot)GetExportByHash(k32, H_CREATETOOLHELP32SNAPSHOT);
-    pProcess32FirstW MyProcess32FirstW = 
+    pProcess32FirstW MyProcess32FirstW =
         (pProcess32FirstW)GetExportByHash(k32, H_PROCESS32FIRSTW);
-    pProcess32NextW MyProcess32NextW = 
+    pProcess32NextW MyProcess32NextW =
         (pProcess32NextW)GetExportByHash(k32, H_PROCESS32NEXTW);
-    pCloseHandle MyCloseHandle = 
+    pCloseHandle MyCloseHandle =
         (pCloseHandle)GetExportByHash(k32, H_CLOSEHANDLE);
 
     if (!MyCreateToolhelp32Snapshot || !MyProcess32FirstW || !MyProcess32NextW || !MyCloseHandle) {
@@ -106,7 +106,6 @@ HMODULE LoadLibraryR(Vector<BYTE>& dllBuffer, DWORD targetPid, DWORD* outExitCod
         return nullptr;
     }
 
-    // --- NtAllocateVirtualMemory (вместо VirtualAllocEx) ---
     PVOID pRemote = NULL;
     SIZE_T regionSize = dllBuffer.size();
     NTSTATUS st = s_NtAllocateVirtualMemory(
@@ -117,7 +116,6 @@ HMODULE LoadLibraryR(Vector<BYTE>& dllBuffer, DWORD targetPid, DWORD* outExitCod
         return nullptr;
     }
 
-    // --- NtWriteVirtualMemory (вместо WriteProcessMemory) ---
     SIZE_T bytesWritten = 0;
     st = s_NtWriteVirtualMemory(
         hProcess, pRemote, (PVOID)&dllBuffer[0],

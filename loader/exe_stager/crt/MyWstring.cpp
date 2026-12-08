@@ -97,18 +97,18 @@ void MyWString::append(const MyWString& str) {
 
 void MyWString::append(const wchar_t* str, usize len) {
     if (!str || len == 0) return;
-    
+
     usize new_size = size_ + len;
     wchar_t* new_data = static_cast<wchar_t*>(my_malloc((new_size + 1) * sizeof(wchar_t)));
-    
+
     if (data_) {
         my_wmemcpy(new_data, data_, size_);
         my_free(data_);
     }
-    
+
     my_wmemcpy(new_data + size_, str, len);
     new_data[new_size] = L'\0';
-    
+
     data_ = new_data;
     size_ = new_size;
 }

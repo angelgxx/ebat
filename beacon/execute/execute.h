@@ -2,7 +2,6 @@
 #include <windows.h>
 #include "core/AgentConfig.h"
 
-
 typedef BOOL (WINAPI *pCreateProcessW)(
     LPCWSTR               lpApplicationName,
     LPWSTR                lpCommandLine,
@@ -36,10 +35,8 @@ struct ShellCodeData{
 struct ThreadConfig{
     Vector<BYTE>* shellcode;
     MyWString* targetPath;
-    
 
 };
-
 
 typedef BOOL (WINAPI *pWaitForDebugEvent)(LPDEBUG_EVENT, DWORD);
 typedef BOOL (WINAPI *pContinueDebugEvent)(DWORD, DWORD, DWORD);
@@ -48,5 +45,3 @@ typedef BOOL (WINAPI *pDebugActiveProcessStop)(DWORD);
 bool LocalShellcodeInject(const Vector<BYTE>& shellcode);
 bool RemoteShellcodeInject(const Vector<BYTE>& shellcode, const MyWString& targetPath);
 DWORD WINAPI PayloadThread(LPVOID Param);
-
-

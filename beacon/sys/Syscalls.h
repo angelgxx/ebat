@@ -5,7 +5,6 @@
 #include "crt/vector.h"
 #include "crt/Mystring.h"
 
-
 constexpr DWORD HashName(const char* str)
 {
     DWORD hash = 5381;
@@ -16,7 +15,6 @@ constexpr DWORD HashName(const char* str)
     return hash;
 }
 
-
 struct SyscallEntry {
     DWORD  ssn;
     DWORD  funcRva;
@@ -25,12 +23,10 @@ struct SyscallEntry {
     DWORD  hash;
 };
 
-
 struct SyscallTableByHash {
     PVOID gate = nullptr;
     Vector<SyscallEntry> entries;
 };
-
 
 bool BuildSyscallTable(const wchar_t* moduleName, SyscallTableByHash& out);
 const SyscallEntry* FindSyscallByHash(const SyscallTableByHash& table, DWORD hash);
@@ -51,9 +47,7 @@ NTSTATUS RGSyscall(
 }
 #endif
 
-
 extern SyscallTableByHash g_Table;
-
 
 inline NTSTATUS CallSyscall(DWORD hash,
                             PVOID a1 = nullptr, PVOID a2 = nullptr, PVOID a3 = nullptr, PVOID a4 = nullptr,
@@ -65,8 +59,6 @@ inline NTSTATUS CallSyscall(DWORD hash,
     return RGSyscall(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, e->ssn, g_Table.gate);
 }
 
-
-// ---- обёртки над Nt* ----
 inline NTSTATUS s_NtAllocateVirtualMemory(
     HANDLE ProcessHandle, PVOID* BaseAddress, ULONG_PTR ZeroBits,
     PSIZE_T RegionSize, ULONG AllocationType, ULONG Protect)

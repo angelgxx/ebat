@@ -63,7 +63,6 @@ func extractInfo(data map[string]interface{}) map[string]interface{} {
 	return info
 }
 
-// TODO: разделить логи на отдельные функции
 func HandleRegister(w http.ResponseWriter, r *http.Request) {
 	ip := r.RemoteAddr
 	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {

@@ -9,7 +9,6 @@ import (
 	"io"
 )
 
-// AES-256 ключ (32 байта). Один и тот же на сервере и агенте.
 var bodyKey = []byte{
 	0x4a, 0x7b, 0x2c, 0x9d, 0x1e, 0x5f, 0x8a, 0x3b,
 	0x7c, 0x2d, 0x9e, 0x4f, 0x6a, 0x1b, 0x8c, 0x3d,
@@ -44,7 +43,6 @@ func pkcs7Unpad(data []byte) ([]byte, error) {
 	return data[:len(data)-pad], nil
 }
 
-// EncryptBody: AES-256-CBC + PKCS7 → base64(IV || ciphertext)
 func EncryptBody(plaintext []byte) (string, error) {
 	block, err := aes.NewCipher(bodyKey)
 	if err != nil {
@@ -64,7 +62,6 @@ func EncryptBody(plaintext []byte) (string, error) {
 	return base64.StdEncoding.EncodeToString(result), nil
 }
 
-// DecryptBody: base64(IV || ciphertext) → AES-256-CBC decrypt → unpad
 func DecryptBody(b64 string) ([]byte, error) {
 	raw, err := base64.StdEncoding.DecodeString(b64)
 	if err != nil {

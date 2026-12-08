@@ -26,4 +26,4 @@ DWORD GetPidByName(const wchar_t* name);
 
 HMODULE LoadLibraryR(Vector<BYTE>& dllBuffer, DWORD targetPid, DWORD* outExitCode);
 
-#endif // INJECTOR_H
+#endif

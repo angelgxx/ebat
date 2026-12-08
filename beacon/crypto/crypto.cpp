@@ -138,7 +138,7 @@ MyString decode_payload(const MyString& base64_cipher) {
 
 static Vector<BYTE> pkcs7Pad(const Vector<BYTE>& data) {
     usize pad = 16 - (data.size() % 16);
-    
+
     Vector<BYTE> out = data;
 
     for (usize i = 0; i < pad; ++i) {
@@ -149,13 +149,13 @@ static Vector<BYTE> pkcs7Pad(const Vector<BYTE>& data) {
 }
 
 static bool pkcs7Unpad(Vector<BYTE>& data) {
-    
+
     if (data.empty() || data.size() % 16 != 0) {
                 return false;
     }
 
     BYTE pad = data.back();
-    
+
     if (pad == 0 || pad > 16 || pad > data.size()) {
                 return false;
     }
@@ -172,7 +172,7 @@ static bool pkcs7Unpad(Vector<BYTE>& data) {
 }
 
 MyString EncryptBody(const MyString& plaintext) {
-    
+
     Vector<BYTE> input;
 
     input.append(
@@ -196,10 +196,7 @@ MyString EncryptBody(const MyString& plaintext) {
     if (rngSt != 0) {
                 return MyString("");
     }
-    
-    // BCryptEncrypt в режиме CBC модифицирует буфер iv по месту
-    // (подставляет туда последний блок шифротекста для чейнинга),
-    // поэтому сохраняем исходный IV ДО шифрования.
+
     my_memcpy(iv_copy, iv, 16);
 
     BCRYPT_ALG_HANDLE hAlg = NULL;
@@ -272,7 +269,7 @@ MyString EncryptBody(const MyString& plaintext) {
 
     result.append(iv_copy, 16);
     result.append(ciphertext.data(), outLen);
-    
+
     DWORD b64Len = 0;
 
     if (!CryptBinaryToStringA(
@@ -297,13 +294,11 @@ MyString EncryptBody(const MyString& plaintext) {
                 return MyString("");
     }
 
-        // Используем конструктор с явной длиной: буфер b64 не гарантированно
-    // оканчивается '\0', а strlen по нему читает за границу (UB).
     return MyString(b64.data(), b64Len);
 }
 
 MyString DecryptBody(const MyString& b64) {
-    
+
     DWORD binLen = 0;
 
     if (!CryptStringToBinaryA(
@@ -317,7 +312,7 @@ MyString DecryptBody(const MyString& b64) {
     )) {
                 return MyString("");
     }
-    
+
     Vector<BYTE> raw(binLen);
 
     if (!CryptStringToBinaryA(
@@ -331,7 +326,7 @@ MyString DecryptBody(const MyString& b64) {
     )) {
                 return MyString("");
     }
-    
+
     if (binLen < 32 || (binLen - 16) % 16 != 0) {
                 return MyString("");
     }
@@ -340,7 +335,7 @@ MyString DecryptBody(const MyString& b64) {
     BYTE* ciphertext = raw.data() + 16;
 
     ULONG ctLen = binLen - 16;
-    
+
     BCRYPT_ALG_HANDLE hAlg = NULL;
     BCRYPT_KEY_HANDLE hKey = NULL;
 
@@ -404,7 +399,7 @@ MyString DecryptBody(const MyString& b64) {
     if (st != 0) {
                 return MyString("");
     }
-    
+
     plaintext.resize(outLen);
 
     if (!pkcs7Unpad(plaintext)) {

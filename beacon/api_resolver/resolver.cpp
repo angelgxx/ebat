@@ -1,4 +1,4 @@
-#define RESOLVER_EXPORTS  
+#define RESOLVER_EXPORTS
 #include "resolver.h"
 
 typedef struct _MY_UNICODE_STRING {

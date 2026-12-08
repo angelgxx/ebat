@@ -80,11 +80,8 @@ func ResultHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// полный вывод (нормализуем \r\n -> \n, чтобы не ломать raw-терминал)
 	clean := strings.ReplaceAll(output, "\r\n", "\n")
 
-	// публикуем событие — консоль сама решит, как показать (в shell-сессии — как есть,
-	// иначе — с префиксом [result])
 	notify.Result(agentID, clean)
 
 	jsonBytes, err := json.Marshal(map[string]any{

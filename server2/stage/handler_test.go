@@ -7,13 +7,12 @@ import (
 	"testing"
 )
 
-// Проверяет, что HTTP-обработчик отдаёт image/jpeg и валидное тело с маркером.
 func TestHandlerServesImage(t *testing.T) {
 	dir := t.TempDir()
 	if err := Init(dir); err != nil {
 		t.Fatal(err)
 	}
-	// сбрасываем кэш между тестами
+
 	cacheOK = false
 
 	if err := os.WriteFile(PayloadPath(), bytes.Repeat([]byte("PAYLOAD!"), 100), 0o644); err != nil {

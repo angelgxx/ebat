@@ -26,7 +26,6 @@ bool SleepDetection(){
     return false;
 }
 
-
 bool MouseDetection(){
     POINT p1;
     GetCursorPos(&p1);

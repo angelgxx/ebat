@@ -4,11 +4,6 @@
 
 #include <windows.h>
 
-// ---------------------------------------------------------------------------
-// SHA-1 (компактная реализация, без зависимости от bcrypt).
-// Используется для UUIDv5: sha1(namespace_bytes + name_bytes).
-// ---------------------------------------------------------------------------
-
 struct Sha1Ctx {
     DWORD state[5];
     DWORD bitlenLo;
@@ -73,7 +68,7 @@ static void sha1Update(Sha1Ctx* c, const BYTE* data, usize len) {
 }
 
 static void sha1Final(Sha1Ctx* c, BYTE out[20]) {
-    // длина сообщения в битах ДО padding
+
     DWORD origBufLen = c->buflen;
     DWORD lo = c->bitlenLo + origBufLen * 8;
     DWORD hi = c->bitlenHi + (lo < c->bitlenLo ? 1u : 0u);
@@ -102,11 +97,6 @@ static void sha1Final(Sha1Ctx* c, BYTE out[20]) {
         out[i * 4 + 3] = (BYTE)c->state[i];
     }
 }
-
-// ---------------------------------------------------------------------------
-// Чтение MachineGuid из реестра:
-//   HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid
-// ---------------------------------------------------------------------------
 
 #define HKEY_LOCAL_MACHINE_ HKEY_LOCAL_MACHINE
 
@@ -143,7 +133,8 @@ static bool ReadMachineGuid(wchar_t* out, DWORD outChars) {
     LONG st = MyRegOpenKeyExW(
         HKEY_LOCAL_MACHINE_,
         L"SOFTWARE\\Microsoft\\Cryptography",
-        0, 0x20019 /* KEY_READ */, &hKey);
+        0, 0x20019
+, &hKey);
     if (st != 0 || !hKey) return false;
 
     BYTE buf[128] = { 0 };
@@ -154,7 +145,6 @@ static bool ReadMachineGuid(wchar_t* out, DWORD outChars) {
 
     if (st != 0 || size == 0) return false;
 
-    // buf содержит UTF-16 строку; копируем в out
     const wchar_t* w = (const wchar_t*)buf;
     DWORD n = size / sizeof(wchar_t);
     if (n >= outChars) n = outChars - 1;
@@ -162,10 +152,6 @@ static bool ReadMachineGuid(wchar_t* out, DWORD outChars) {
     out[n] = 0;
     return out[0] != 0;
 }
-
-// ---------------------------------------------------------------------------
-// Username (без домена) — для привязки ID к пользователю.
-// ---------------------------------------------------------------------------
 
 static void ReadUserName(wchar_t* out, DWORD outChars) {
     out[0] = 0;
@@ -180,16 +166,12 @@ static void ReadUserName(wchar_t* out, DWORD outChars) {
     if (!MyGetUserNameW(out, &size)) out[0] = 0;
 }
 
-// ---------------------------------------------------------------------------
-// UUIDv5: sha1(namespace || name), затем версия/вариант по RFC 4122.
-// ---------------------------------------------------------------------------
-
 static void FormatUuidV5(const BYTE hash[20], char out[37]) {
     BYTE b[16];
     for (int i = 0; i < 16; ++i) b[i] = hash[i];
 
-    b[6] = (BYTE)((b[6] & 0x0F) | 0x50);  // version 5
-    b[8] = (BYTE)((b[8] & 0x3F) | 0x80);  // variant RFC 4122
+    b[6] = (BYTE)((b[6] & 0x0F) | 0x50);
+    b[8] = (BYTE)((b[8] & 0x3F) | 0x80);
 
     const char* hex = "0123456789abcdef";
     int pos = 0;
@@ -202,7 +184,7 @@ static void FormatUuidV5(const BYTE hash[20], char out[37]) {
 }
 
 MyString ComputeAgentId() {
-    // Пространство имён для агентов (фиксированный UUID, произвольный).
+
     static const BYTE NS[16] = {
         0x6b, 0xa7, 0xb8, 0x10, 0x9d, 0xad, 0x11, 0xd1,
         0x80, 0xb4, 0x00, 0xc0, 0x4f, 0xd4, 0x30, 0xc8
@@ -212,7 +194,7 @@ MyString ComputeAgentId() {
     wchar_t userName[128]    = { 0 };
 
     if (!ReadMachineGuid(machineGuid, 128)) {
-        // fallback: ComputerName, если MachineGuid недоступен
+
         PVOID k32 = GetModuleBaseByHash(H_KERNEL32_DLL, false);
         if (k32) {
             typedef BOOL (WINAPI* pGetComputerNameW)(LPWSTR, LPDWORD);
@@ -224,7 +206,6 @@ MyString ComputeAgentId() {
     }
     ReadUserName(userName, 128);
 
-    // name = machineGuid + "|" + username (UTF-16LE байты)
     BYTE nameBuf[512];
     usize n = 0;
     for (int i = 0; machineGuid[i] && n + 2 <= sizeof(nameBuf); ++i) {
@@ -237,7 +218,6 @@ MyString ComputeAgentId() {
         nameBuf[n++] = (BYTE)((userName[i] >> 8) & 0xFF);
     }
 
-    // sha1(namespace || name)
     Sha1Ctx ctx;
     sha1Init(&ctx);
     sha1Update(&ctx, NS, 16);

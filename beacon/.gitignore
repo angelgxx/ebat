@@ -1,0 +1,4 @@
+builds/agents/*.obj
+builds/agents/*.lib
+builds/agents/*.exp
+.xwin-shim/

@@ -33,7 +33,7 @@
 #include <Winsock2.h>
 #include <intrin.h>
 
-#include "ReflectiveDLLInjection.h"
+#include "ReflectiveDllInjection.h"
 
 typedef HMODULE (WINAPI * LOADLIBRARYA)( LPCSTR );
 typedef FARPROC (WINAPI * GETPROCADDRESS)( HMODULE, LPCSTR );
@@ -67,7 +67,7 @@ __forceinline DWORD ror( DWORD d )
 
 __forceinline DWORD hash( char * c )
 {
-    register DWORD h = 0;
+    DWORD h = 0;
 	do
 	{
 		h = ror( h );

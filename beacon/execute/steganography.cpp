@@ -1,4 +1,4 @@
-#include "Steganography.h"
+#include "steganography.h"
 #include <windows.h>
 #include <stdio.h>
 #include "crt/Mystring.h"

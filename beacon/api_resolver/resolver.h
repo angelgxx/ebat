@@ -19,6 +19,10 @@ typedef HANDLE (WINAPI* pCreateThread)(
 #define H_CREATETHREAD                           0xE819B491
 #define H_CREATEMUTEXW                           0xD8B1F283
 #define H_GETLASTERROR                           0xD0BFC743
+#define H_GETMODULEHANDLEW                       0x6BE2C3EE
+#define H_GETCURRENTTHREAD                       0x9D640920
+#define H_VIRTUALPROTECT                         0x8B9EBDCD
+#define H_QUEUEUSERAPC                           0x3474955D
 #define H_WAITFORSINGLEOBJECT                    0xDA18E23A
 #define H_CLOSEHANDLE                            0x2EAC8647
 #define H_OPENPROCESS                            0xBC153E16
@@ -48,6 +52,10 @@ typedef HANDLE (WINAPI* pCreateThread)(
 #define H_LEAVECRITICALSECTION                   0x210F0D32
 #define H_DELETECRITICALSECTION                  0x575B63D8
 #define H_SLEEP                                  0x105CF61E
+#define H_CREATETIMERQUEUE                       0x101BB45F
+#define H_CREATETIMERQUEUETIMER                  0x1F94D320
+#define H_CREATEEVENTW                           0xC612B212
+#define H_SETEVENT                               0x11FC6813
 
 #define H_WINHTTPOPEN                            0x92320A45
 #define H_WINHTTPCONNECT                         0x252835DD

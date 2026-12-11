@@ -6,8 +6,8 @@
 #include "core/AgentConfig.h"
 #include "core/GetTargetInfo.h"
 #include "api_resolver/resolver.h"
-#include "Utils/etw_patching.h"
-#include "anti-sandbox/antisandbox.h"
+#include "evasion/patching/etw_patching.h"
+#include "evasion/anti-sandbox/antisandbox.h"
 
 extern "C" HINSTANCE hAppInstance;
 

@@ -43,7 +43,11 @@ targets = {
         "GetCurrentProcess",
         "WaitForDebugEvent",
         "ContinueDebugEvent",
-        "DebugActiveProcessStop"
+        "DebugActiveProcessStop",
+        "CreateTimerQueue",
+        "CreateTimerQueueTimer",
+        "CreateEventW",
+        "SetEvent"
     ],
     "USER32" : [
 	"EnumDisplaySettings",

@@ -120,16 +120,16 @@ def main():
     os.makedirs(outdir, exist_ok=True)
 
     common_inc = ["/I.", "/I", "crt", "/I", "core", "/I", "network", "/I", "crypto",
-                  "/I", "Utils", "/I", "api_resolver", "/I", "execute", "/I", "reflective", "/I", "sys"]
+                  "/I", "Utils", "/I", "api_resolver", "/I", "execute", "/I", "reflective", "/I", "evasion/sys"]
     base = ["/nologo", "/c", "/O2", "/MT", "/GS-", "/guard:cf-", "/std:c++17", "/EHsc",
             "/DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN"] + inc_flags(xw) + common_inc
 
     objs = []
     srcs = [
-        "anti-sandbox/antisandbox.cpp", "execute/execute.cpp", "execute/shell.cpp",
+        "evasion/anti-sandbox/antisandbox.cpp", "execute/execute.cpp", "execute/shell.cpp",
         "core/agent.cpp", "core/GetTargetInfo.cpp", "core/AgentId.cpp", "core/AgentConfig.cpp",
-        "Utils/Utils.cpp", "Utils/etw_patching.cpp", "Utils/json.cpp",
-        "sys/Syscalls.cpp", "execute/steganography.cpp", "api_resolver/resolver.cpp",
+        "Utils/Utils.cpp", "evasion/patching/etw_patching.cpp", "evasion/sleeping/sleeping.cpp", "evasion/sleeping/ekko.cpp", "Utils/json.cpp",
+        "evasion/sys/Syscalls.cpp", "execute/steganography.cpp", "api_resolver/resolver.cpp",
         "network/network.cpp", "crypto/crypto.cpp", "crt/memory.cpp", "crt/string.cpp",
         "crt/MyWstring.cpp",
     ]
@@ -141,7 +141,7 @@ def main():
         if r.returncode != 0:
             raise SystemExit("failed: " + cmd[0])
 
-    run(ml_cmd + ["/c", "/Fo", os.path.join(outdir, "syscall.obj")] + ml_extra + ["sys/Syscalls.asm"])
+    run(ml_cmd + ["/c", "/Fo", os.path.join(outdir, "syscall.obj")] + ml_extra + ["evasion/sys/Syscalls.asm"])
     objs.append(os.path.join(outdir, "syscall.obj"))
 
     for s in [entry] + srcs:
@@ -153,7 +153,7 @@ def main():
         objs.append(o)
 
     run(cc_list + ["/c", "/O2", "/GS-", "/GL-", "/guard:cf-", "/DWIN_X64",
-         "/DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN", "/I.", "/I", "reflective", "/I", "sys"]
+         "/DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN", "/I.", "/I", "reflective", "/I", "evasion/sys"]
         + inc_flags(xw) + ["/Fo" + os.path.join(outdir, "ReflectiveLoader.obj"),
                            "reflective/ReflectiveLoader.c"])
     objs.append(os.path.join(outdir, "ReflectiveLoader.obj"))

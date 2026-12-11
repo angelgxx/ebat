@@ -44,7 +44,7 @@ set "LIB=%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\lib\x64;%SDK_DIR%\Lib\%SDK_VER%\ucrt\
 
 :: --- MASM: Syscalls.asm ---
 echo [*] Assembling Syscalls.asm...
-"%ML64_EXE%" /c /Fo"sys\Syscalls.obj" /I"%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\include" sys\Syscalls.asm
+"%ML64_EXE%" /c /Fo"evasion\sys\Syscalls.obj" /I"%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\include" evasion\sys\Syscalls.asm
 if %errorlevel% neq 0 (
     echo [-] Assembly FAILED
     pause
@@ -54,7 +54,7 @@ if %errorlevel% neq 0 (
 :: --- ReflectiveLoader.c (спецфлаги: position-independent, свой DllMain) ---
 echo [*] Compiling ReflectiveLoader.c...
 "%CL_EXE%" /c /O2 /GS- /GL- /guard:cf- /DWIN_X64 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN ^
-    /I. /I reflective /I sys ^
+    /I. /I reflective /I evasion\sys ^
     /Fo"reflective\ReflectiveLoader.obj" reflective\ReflectiveLoader.c
 if %errorlevel% neq 0 (
     echo [-] ReflectiveLoader compile FAILED
@@ -77,15 +77,17 @@ echo [*] Compiling beacon modules...
     /I reflective ^
     /c ^
     reflective\ReflectiveDll.cpp ^
-    anti-sandbox\antisandbox.cpp ^
+    evasion\anti-sandbox\antisandbox.cpp ^
     execute\execute.cpp ^
     execute\shell.cpp ^
     core\agent.cpp ^
     core\GetTargetInfo.cpp ^
     core\AgentId.cpp ^
     Utils\Utils.cpp ^
-    Utils\etw_patching.cpp ^
-    sys\Syscalls.cpp ^
+    evasion\patching\etw_patching.cpp ^
+    evasion\sleeping\sleeping.cpp ^
+    evasion\sleeping\ekko.cpp ^
+    evasion\sys\Syscalls.cpp ^
     Utils\json.cpp ^
     core\AgentConfig.cpp ^
     execute\steganography.cpp ^
@@ -116,6 +118,8 @@ echo [*] Linking reflective DLL...
     AgentId.obj ^
     Utils.obj ^
     etw_patching.obj ^
+    sleeping.obj ^
+    ekko.obj ^
     Syscalls.obj ^
     json.obj ^
     AgentConfig.obj ^
@@ -130,7 +134,7 @@ echo [*] Linking reflective DLL...
     kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib ^
     winhttp.lib bcrypt.lib crypt32.lib ^
     ws2_32.lib iphlpapi.lib psapi.lib shlwapi.lib ntdll.lib ^
-    sys\Syscalls.obj
+    evasion\sys\Syscalls.obj
 
 if %errorlevel% neq 0 (
     echo [-] Linking FAILED

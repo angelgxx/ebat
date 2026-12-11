@@ -94,5 +94,15 @@ typedef HANDLE (WINAPI* pCreateThread)(
 #define H_VIRTUALPROTECT                         0x8B9EBDCD // VirtualProtect
 #define H_QUEUEUSERAPC                           0x3474955D // QueueUserAPC
 
+#define H_NTCONTINUE                             0x8197216C // NtContinue
+#define H_SYSTEMFUNCTION032                      0xD3A21DC5 // SystemFunction032
+#define H_CRYPTBASE_DLL                          0x3074557C // cryptbase.dll
+#define H_CREATETIMERQUEUETIMER                  0x1F94D320 // CreateTimerQueueTimer
+#define H_SETEVENT                               0x11FC6813 // SetEvent
+#define H_CREATEEVENTW                           0xC612B212 // CreateEventW
+#define H_CREATETIMERQUEUE                       0x101BB45F // CreateTimerQueue
+#define H_RTLCAPTURECONTEXT                      0xD9BEFB30 // RtlCaptureContext
+                                                                                    
+
 PVOID GetExportByHash(PVOID moduleBase, DWORD funcHash);
 PVOID GetModuleBaseByHash(DWORD moduleHash, bool searchFullPath = false);

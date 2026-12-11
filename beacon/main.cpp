@@ -2,8 +2,8 @@
 #include "core/agent.h"
 #include "core/AgentConfig.h"
 #include "api_resolver/resolver.h"
-#include "Utils/etw_patching.h"
-#include "anti-sandbox/antisandbox.h"
+#include "evasion/patching/etw_patching.h"
+#include "evasion/anti-sandbox/antisandbox.h"
 
 static bool AlreadyRunning() {
     HANDLE h = CreateMutexW(nullptr, FALSE, L"Local\\Microsoft\\InputHost_Mtx");

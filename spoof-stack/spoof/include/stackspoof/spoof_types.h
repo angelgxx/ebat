@@ -38,6 +38,16 @@ extern "C" {
 #  define SPOOF_NOINLINE __attribute__((noinline))
 #endif
 
+/* Calling convention macro (needed by every public prototype, so it lives
+ * here in the base header). Windows x64 has a single C ABI. */
+#ifndef SPOOF_CALL
+#  if defined(_WIN32) || defined(__CYGWIN__)
+#    define SPOOF_CALL   __cdecl
+#  else
+#    define SPOOF_CALL
+#  endif
+#endif
+
 /* ============================================================================
  *  Status codes
  *

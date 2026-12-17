@@ -101,9 +101,16 @@ size_t SPOOF_CALL scan_pattern_all(uint64_t base,
  * ============================================================================ */
 
 uint64_t SPOOF_CALL scan_jmp_rbx(uint64_t base, size_t size) {
-    static const uint8_t pat[2]  = {0xFF, 0x23};
     static const uint8_t mask[2] = {0xFF, 0xFF};
-    return scan_pattern(base, size, pat, mask, 2);
+    /* The asm proxy loads RBX with the address of its .fixup label and expects
+     * the returned-to gadget to transfer control to RBX. Both `jmp rbx`
+     * (FF E3) and `call rbx` (FF D3) do that; `jmp [rbx]` (FF 23) would treat
+     * RBX as a pointer-to-pointer and is NOT compatible with `lea rbx,[.fixup]`. */
+    static const uint8_t pat_jmp_rbx[2]  = {0xFF, 0xE3};
+    static const uint8_t pat_call_rbx[2] = {0xFF, 0xD3};
+    uint64_t a = scan_pattern(base, size, pat_jmp_rbx, mask, 2);
+    if (a) return a;
+    return scan_pattern(base, size, pat_call_rbx, mask, 2);
 }
 
 uint64_t SPOOF_CALL scan_call_rbx(uint64_t base, size_t size) {

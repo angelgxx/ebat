@@ -120,19 +120,32 @@ def main():
     os.makedirs(outdir, exist_ok=True)
 
     common_inc = ["/I.", "/I", "crt", "/I", "core", "/I", "network", "/I", "crypto",
-                  "/I", "Utils", "/I", "api_resolver", "/I", "execute", "/I", "reflective", "/I", "evasion/sys"]
+                  "/I", "Utils", "/I", "api_resolver", "/I", "execute", "/I", "reflective", "/I", "evasion/sys",
+                  "/I", "evasion/spoof/include"]
     base = ["/nologo", "/c", "/O2", "/MT", "/GS-", "/guard:cf-", "/std:c++17", "/EHsc",
-            "/DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN"] + inc_flags(xw) + common_inc
+            "/DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN", "/DSPOOF_LOG_LEVEL=0"] + inc_flags(xw) + common_inc
 
     objs = []
     srcs = [
         "evasion/anti-sandbox/antisandbox.cpp", "execute/execute.cpp", "execute/shell.cpp",
         "core/agent.cpp", "core/GetTargetInfo.cpp", "core/AgentId.cpp", "core/AgentConfig.cpp",
         "Utils/Utils.cpp", "evasion/patching/etw_patching.cpp", "evasion/sleeping/sleeping.cpp", "evasion/sleeping/ekko.cpp", "Utils/json.cpp",
+        "evasion/spoof/spoof_beacon.cpp",
         "evasion/sys/Syscalls.cpp", "execute/steganography.cpp", "api_resolver/resolver.cpp",
         "network/network.cpp", "crypto/crypto.cpp", "crt/memory.cpp", "crt/string.cpp",
         "crt/MyWstring.cpp",
     ]
+    # C sources of the stack-spoof engine (compiled as C, not C++).
+    spoof_srcs = [
+        "evasion/spoof/src/core/spoof_call.c", "evasion/spoof/src/core/stackspoof.c",
+        "evasion/spoof/src/cache/anchor_cache.c", "evasion/spoof/src/hash/hash_tables.c",
+        "evasion/spoof/src/hash/sphinx_hash.c", "evasion/spoof/src/pe/module_info.c",
+        "evasion/spoof/src/pe/peb_walk.c", "evasion/spoof/src/pe/pe_parser.c",
+        "evasion/spoof/src/scan/anchor_validator.c", "evasion/spoof/src/scan/gadget_finder.c",
+        "evasion/spoof/src/scan/memory_scanner.c",
+    ]
+    c_base = ["/nologo", "/c", "/O2", "/MT", "/GS-", "/guard:cf-", "/TC",
+              "/DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN", "/DSPOOF_LOG_LEVEL=0"] + inc_flags(xw) + common_inc
     entry = "reflective/ReflectiveDll.cpp" if a.target == "dll" else "main.cpp"
 
     def run(cmd):
@@ -144,12 +157,21 @@ def main():
     run(ml_cmd + ["/c", "/Fo", os.path.join(outdir, "syscall.obj")] + ml_extra + ["evasion/sys/Syscalls.asm"])
     objs.append(os.path.join(outdir, "syscall.obj"))
 
+    # Stack-spoof proxy trampoline (MASM).
+    run(ml_cmd + ["/c", "/Fo", os.path.join(outdir, "proxy.obj")] + ml_extra + ["evasion/spoof/asm/proxy_trampoline.asm"])
+    objs.append(os.path.join(outdir, "proxy.obj"))
+
     for s in [entry] + srcs:
         o = os.path.join(outdir, os.path.basename(s).replace(".cpp", ".obj"))
         extra = []
         if s == "reflective/ReflectiveLoader.c":
             extra = ["/DWIN_X64"]
         run(cc_list + base + extra + ["/Fo" + o, s])
+        objs.append(o)
+
+    for s in spoof_srcs:
+        o = os.path.join(outdir, "spo_" + os.path.basename(s).replace(".c", ".obj"))
+        run(cc_list + c_base + ["/Fo" + o, s])
         objs.append(o)
 
     run(cc_list + ["/c", "/O2", "/GS-", "/GL-", "/guard:cf-", "/DWIN_X64",

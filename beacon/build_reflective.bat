@@ -51,6 +51,15 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
+:: --- MASM: stack-spoof proxy trampoline ---
+echo [*] Assembling evasion\spoof\asm\proxy_trampoline.asm...
+"%ML64_EXE%" /c /Fo"evasion\spoof\asm\proxy_trampoline.obj" /I"%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\include" evasion\spoof\asm\proxy_trampoline.asm
+if %errorlevel% neq 0 (
+    echo [-] Assembly FAILED
+    pause
+    exit /b 1
+)
+
 :: --- ReflectiveLoader.c (спецфлаги: position-independent, свой DllMain) ---
 echo [*] Compiling ReflectiveLoader.c...
 "%CL_EXE%" /c /O2 /GS- /GL- /guard:cf- /DWIN_X64 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN ^
@@ -65,7 +74,7 @@ if %errorlevel% neq 0 (
 :: --- Все модули бикона + ReflectiveDll.cpp (без main.cpp) ---
 echo [*] Compiling beacon modules...
 
-"%CL_EXE%" /EHsc /MT /GS- /guard:cf- /std:c++17 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN ^
+"%CL_EXE%" /EHsc /MT /GS- /guard:cf- /std:c++17 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN /DSPOOF_LOG_LEVEL=0 ^
     /I. ^
     /I crt ^
     /I core ^
@@ -75,6 +84,7 @@ echo [*] Compiling beacon modules...
     /I api_resolver ^
     /I execute ^
     /I reflective ^
+    /I evasion\spoof\include ^
     /c ^
     reflective\ReflectiveDll.cpp ^
     evasion\anti-sandbox\antisandbox.cpp ^
@@ -87,6 +97,7 @@ echo [*] Compiling beacon modules...
     evasion\patching\etw_patching.cpp ^
     evasion\sleeping\sleeping.cpp ^
     evasion\sleeping\ekko.cpp ^
+    evasion\spoof\spoof_beacon.cpp ^
     evasion\sys\Syscalls.cpp ^
     Utils\json.cpp ^
     core\AgentConfig.cpp ^
@@ -100,6 +111,27 @@ echo [*] Compiling beacon modules...
 
 if %errorlevel% neq 0 (
     echo [-] Compilation FAILED
+    pause
+    exit /b 1
+)
+
+:: --- stack-spoof engine (C sources) ---
+echo [*] Compiling stack-spoof engine (C)...
+"%CL_EXE%" /TC /c /O2 /MT /GS- /guard:cf- /DSPOOF_LOG_LEVEL=0 ^
+    /I. /I crt /I core /I network /I crypto /I Utils /I api_resolver /I execute /I reflective /I evasion\sys /I evasion\spoof\include ^
+    evasion\spoof\src\core\spoof_call.c ^
+    evasion\spoof\src\core\stackspoof.c ^
+    evasion\spoof\src\cache\anchor_cache.c ^
+    evasion\spoof\src\hash\hash_tables.c ^
+    evasion\spoof\src\hash\sphinx_hash.c ^
+    evasion\spoof\src\pe\module_info.c ^
+    evasion\spoof\src\pe\peb_walk.c ^
+    evasion\spoof\src\pe\pe_parser.c ^
+    evasion\spoof\src\scan\anchor_validator.c ^
+    evasion\spoof\src\scan\gadget_finder.c ^
+    evasion\spoof\src\scan\memory_scanner.c
+if %errorlevel% neq 0 (
+    echo [-] stack-spoof compile FAILED
     pause
     exit /b 1
 )
@@ -120,6 +152,18 @@ echo [*] Linking reflective DLL...
     etw_patching.obj ^
     sleeping.obj ^
     ekko.obj ^
+    spoof_beacon.obj ^
+    spoof_call.obj ^
+    stackspoof.obj ^
+    anchor_cache.obj ^
+    hash_tables.obj ^
+    sphinx_hash.obj ^
+    module_info.obj ^
+    peb_walk.obj ^
+    pe_parser.obj ^
+    anchor_validator.obj ^
+    gadget_finder.obj ^
+    memory_scanner.obj ^
     Syscalls.obj ^
     json.obj ^
     AgentConfig.obj ^
@@ -134,7 +178,8 @@ echo [*] Linking reflective DLL...
     kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib ^
     winhttp.lib bcrypt.lib crypt32.lib ^
     ws2_32.lib iphlpapi.lib psapi.lib shlwapi.lib ntdll.lib ^
-    evasion\sys\Syscalls.obj
+    evasion\sys\Syscalls.obj ^
+    evasion\spoof\asm\proxy_trampoline.obj
 
 if %errorlevel% neq 0 (
     echo [-] Linking FAILED

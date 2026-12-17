@@ -41,9 +41,17 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
+echo [*] Assembling evasion\spoof\asm\proxy_trampoline.asm...
+"%ML64_EXE%" /c /Fo"evasion\spoof\asm\proxy_trampoline.obj" /I"%VS_DIR%\VC\Tools\MSVC\%MSVC_VER%\include" evasion\spoof\asm\proxy_trampoline.asm
+if %errorlevel% neq 0 (
+    echo [-] Assembly FAILED
+    pause
+    exit /b 1
+)
+
 echo [*] Compiling...
 
-"%CL_EXE%" /EHsc /Od /MD /GS- /guard:cf- /std:c++17 ^
+"%CL_EXE%" /EHsc /Od /MD /GS- /guard:cf- /std:c++17 /DSPOOF_LOG_LEVEL=0 ^
     /I. ^
     /I crt ^
     /I core ^
@@ -51,6 +59,7 @@ echo [*] Compiling...
     /I crypto ^
     /I Utils ^
     /I api_resolver ^
+    /I evasion\spoof\include ^
     main.cpp ^
     evasion/anti-sandbox/antisandbox.cpp ^
     execute/execute.cpp ^
@@ -62,6 +71,18 @@ echo [*] Compiling...
     evasion\patching\etw_patching.cpp ^
     evasion\sleeping\sleeping.cpp ^
     evasion\sleeping\ekko.cpp ^
+    evasion\spoof\spoof_beacon.cpp ^
+    evasion\spoof\src\core\spoof_call.c ^
+    evasion\spoof\src\core\stackspoof.c ^
+    evasion\spoof\src\cache\anchor_cache.c ^
+    evasion\spoof\src\hash\hash_tables.c ^
+    evasion\spoof\src\hash\sphinx_hash.c ^
+    evasion\spoof\src\pe\module_info.c ^
+    evasion\spoof\src\pe\peb_walk.c ^
+    evasion\spoof\src\pe\pe_parser.c ^
+    evasion\spoof\src\scan\anchor_validator.c ^
+    evasion\spoof\src\scan\gadget_finder.c ^
+    evasion\spoof\src\scan\memory_scanner.c ^
     evasion/sys/Syscalls.cpp ^
     Utils\json.cpp ^
     core\AgentConfig.cpp ^
@@ -76,7 +97,8 @@ echo [*] Compiling...
     kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib ^
     winhttp.lib bcrypt.lib crypt32.lib ^
     ws2_32.lib iphlpapi.lib psapi.lib shlwapi.lib ntdll.lib ^
-    evasion\sys\Syscalls.obj
+    evasion\sys\Syscalls.obj ^
+    evasion\spoof\asm\proxy_trampoline.obj
 
 if %errorlevel% neq 0 (
     echo [-] Compilation FAILED

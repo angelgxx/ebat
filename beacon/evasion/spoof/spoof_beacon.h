@@ -45,4 +45,18 @@ static inline uint64_t SpoofV(Fn fn, Ts... vals) {
     return (uint64_t)(uintptr_t)SpoofDirect(fn, vals...);
 }
 
+/* SpoofVoid — same as SpoofV for functions returning void (e.g. Sleep). */
+template <typename Fn, typename... Ts>
+static inline void SpoofVoid(Fn fn, Ts... vals) {
+    if (SpoofReady()) {
+        uint64_t a[(sizeof...(Ts) > 0) ? sizeof...(Ts) : 1] = {
+            (uint64_t)(uintptr_t)vals...
+        };
+        uint64_t r = 0;
+        if (spoof_call((void*)fn, (uint32_t)sizeof...(Ts), a, &r) == SPOOF_OK)
+            return;
+    }
+    SpoofDirect(fn, vals...);
+}
+
 #endif /* __cplusplus */

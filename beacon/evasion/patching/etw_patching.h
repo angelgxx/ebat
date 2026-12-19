@@ -10,4 +10,8 @@ LONG WINAPI VEHandler(PEXCEPTION_POINTERS pExceptionInfo);
 
 bool etwpatching();
 
+/* Apply the ETW hardware breakpoint to the calling thread. Call this at the
+ * start of any thread created after etwpatching(). */
+bool EtwPatchCurrentThread();
+
 #endif

@@ -33,9 +33,8 @@ struct ShellCodeData{
 };
 
 struct ThreadConfig{
-    Vector<BYTE>* shellcode;
-    MyWString* targetPath;
-
+    Vector<BYTE> shellcode;
+    MyWString targetPath;
 };
 
 typedef BOOL (WINAPI *pWaitForDebugEvent)(LPDEBUG_EVENT, DWORD);

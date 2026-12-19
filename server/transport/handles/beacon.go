@@ -50,8 +50,22 @@ func BeaconLoopHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	/* S3/B6: do not drop an agent permanently when its DB record is gone
+	 * (clearDB, a recreated c2.db, or a server restart with a fresh DB).
+	 * Reply with an encrypted "unknown" status; the beacon will re-register
+	 * on the next step instead of backing off forever against a 404. */
 	if !db.AgentExists(agentID) {
-		http.NotFound(w, r)
+		jsonBytes, _ := json.Marshal(map[string]any{"status": "unknown"})
+		respPayload, err := crypto.EncryptBody(jsonBytes)
+		if err != nil {
+			log.Println("encode unknown failed:", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(respPayload))
 		return
 	}
 

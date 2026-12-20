@@ -14,6 +14,8 @@ extern "C" HINSTANCE hAppInstance;
 
 #define ERROR_ALREADY_EXISTS_ 183
 
+static HANDLE g_mutex = nullptr;
+
 static bool AlreadyRunning() {
     PVOID k32 = GetModuleBaseByHash(H_KERNEL32_DLL, false);
     if (!k32) return false;
@@ -25,11 +27,17 @@ static bool AlreadyRunning() {
     pGetLastError MyGetLastError = (pGetLastError)GetExportByHash(k32, H_GETLASTERROR);
     if (!MyCreateMutexW || !MyGetLastError) return false;
 
-    static HANDLE g_mutex = nullptr;
     g_mutex = MyCreateMutexW(nullptr, FALSE, L"Local\\Microsoft\\InputHost_Mtx");
     if (!g_mutex) return false;
 
     return MyGetLastError() == ERROR_ALREADY_EXISTS_;
+}
+
+static void ReleaseInstanceMutex() {
+    if (g_mutex) {
+        CloseHandle(g_mutex);
+        g_mutex = nullptr;
+    }
 }
 
 static DWORD WINAPI BeaconThread(LPVOID lpParameter) {
@@ -51,9 +59,13 @@ static DWORD WINAPI BeaconThread(LPVOID lpParameter) {
         Sleep(2000);
     }
 
-    if (!registered) return 1;
+    if (!registered) {
+        ReleaseInstanceMutex();
+        return 1;
+    }
 
     BeaconLoop(cfg);
+    ReleaseInstanceMutex();
     return 0;
 }
 

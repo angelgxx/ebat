@@ -119,6 +119,7 @@ func HandleRegister(w http.ResponseWriter, r *http.Request) {
 	if isNew {
 		notify.NewAgent(agentID, ip, infoData)
 	}
+	log.Printf("[REG] agent %s from %s (new=%v)", agentID, ip, isNew)
 
 	resp := map[string]interface{}{
 		"status": "ok",

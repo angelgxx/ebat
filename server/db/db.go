@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -12,12 +13,42 @@ import (
 )
 
 var DB *sql.DB
+var dbPath string
+
+// Path returns the absolute path of the SQLite database in use.
+func Path() string { return dbPath }
 
 func Init(path string) error {
-	var err error
-	DB, err = sql.Open("sqlite3", path)
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		abs = path
+	}
+	dbPath = abs
+
+	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+		return fmt.Errorf("create db dir %s: %w", filepath.Dir(abs), err)
+	}
+
+	// Fail early and clearly if the DB is not writable (for example an old
+	// root-owned c2.db next to the binary while the server runs as a normal
+	// user). Previously sql.Open succeeded and every write failed later with
+	// "attempt to write a readonly database".
+	f, err := os.OpenFile(abs, os.O_RDWR|os.O_CREATE, 0o644)
+	if err != nil {
+		return fmt.Errorf("database %s is not writable: %w (fix ownership/permissions or set C2_DB to a writable path)", abs, err)
+	}
+	_ = f.Close()
+
+	dsn := "file:" + filepath.ToSlash(abs) + "?_busy_timeout=5000&_journal_mode=WAL"
+	DB, err = sql.Open("sqlite3", dsn)
 	if err != nil {
 		return err
+	}
+	DB.SetMaxOpenConns(1)
+
+	_, err = DB.Exec("PRAGMA busy_timeout = 5000;")
+	if err != nil {
+		return fmt.Errorf("sqlite busy_timeout: %w", err)
 	}
 
 	schema := `
@@ -183,10 +214,10 @@ func ResultAdd(agentID, output string) error {
 }
 
 type Result struct {
-	ID      int64
-	AgentID string
-	Output  string
-	Created int64
+	ID      int64  `json:"id"`
+	AgentID string `json:"agent_id"`
+	Output  string `json:"output"`
+	Created int64  `json:"created"`
 }
 
 func ResultList(agentID string) ([]Result, error) {

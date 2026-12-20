@@ -4,25 +4,42 @@ import (
 	"encoding/json"
 	"flag"
 	"log"
+	"os"
+	"path/filepath"
 
+	"server/api"
 	"server/db"
 	"server/listeners"
 	"server/stage"
 )
-
-const DBPath = "c2.db"
-const StageDir = "staging"
 
 var globalTaskFlag = flag.String("global-task", "", "global task JSON to broadcast to every agent (once per agent, incl. new ones)")
 
 func main() {
 	flag.Parse()
 
-	if err := db.Init(DBPath); err != nil {
+	dbPath := os.Getenv("C2_DB")
+	if dbPath == "" {
+		dbPath = "c2.db"
+	}
+	stageDir := os.Getenv("C2_STAGE_DIR")
+	if stageDir == "" {
+		stageDir = "staging"
+	}
+
+	if err := db.Init(dbPath); err != nil {
 		log.Fatalf("db init: %v", err)
 	}
-	if err := stage.Init(StageDir); err != nil {
+	if err := stage.Init(stageDir); err != nil {
 		log.Fatalf("stage init: %v", err)
+	}
+
+	if abs, err := filepath.Abs(stageDir); err == nil {
+		stageDir = abs
+	}
+	if cwd, err := os.Getwd(); err == nil {
+		log.Printf("[db] using %s", db.Path())
+		log.Printf("[stage] using %s (cwd=%s)", stageDir, cwd)
 	}
 
 	if *globalTaskFlag != "" {
@@ -46,6 +63,14 @@ func main() {
 		log.Printf("[!] restore listeners: %v", err)
 	}
 	defer listeners.StopAll()
+
+	apiAddr := os.Getenv("C2_API_ADDR")
+	if apiAddr == "" {
+		apiAddr = "127.0.0.1:8080"
+	}
+	if err := api.Start(apiAddr); err != nil {
+		log.Printf("[!] web api start: %v", err)
+	}
 
 	GetConsole()
 }

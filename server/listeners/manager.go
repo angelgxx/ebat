@@ -77,6 +77,7 @@ func Start(id int64) error {
 	mgr.servers[id] = srv
 	mgr.running[id] = true
 	db.ListenerUpdateStatus(id, "active", "")
+	log.Printf("[listener %s] listening on %s://%s:%d", l.Name, l.Protocol, l.Host, l.Port)
 
 	return nil
 }

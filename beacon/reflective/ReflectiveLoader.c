@@ -395,16 +395,19 @@ DLLEXPORT ULONG_PTR WINAPI ReflectiveLoader( VOID )
 			// we itterate through all the entries in the current block...
 			while( uiValueB-- )
 			{
+				// Volatile keeps the compiler from turning this if/else chain into a
+				// switch jump table in .rdata: ReflectiveLoader runs from the raw
+				// file buffer, where RIP-relative references to other sections are
+				// not valid because sections are not mapped at their RVAs.
+				volatile WORD wRelocType = ((PIMAGE_RELOC)uiValueD)->type;
 				// perform the relocation, skipping IMAGE_REL_BASED_ABSOLUTE as required.
-				// we dont use a switch statement to avoid the compiler building a jump table
-				// which would not be very position independent!
-				if( ((PIMAGE_RELOC)uiValueD)->type == IMAGE_REL_BASED_DIR64 )
+				if( wRelocType == IMAGE_REL_BASED_DIR64 )
 					*(ULONG_PTR *)(uiValueA + ((PIMAGE_RELOC)uiValueD)->offset) += uiLibraryAddress;
-				else if( ((PIMAGE_RELOC)uiValueD)->type == IMAGE_REL_BASED_HIGHLOW )
+				else if( wRelocType == IMAGE_REL_BASED_HIGHLOW )
 					*(DWORD *)(uiValueA + ((PIMAGE_RELOC)uiValueD)->offset) += (DWORD)uiLibraryAddress;
 #ifdef WIN_ARM
 				// Note: On ARM, the compiler optimization /O2 seems to introduce an off by one issue, possibly a code gen bug. Using /O1 instead avoids this problem.
-				else if( ((PIMAGE_RELOC)uiValueD)->type == IMAGE_REL_BASED_ARM_MOV32T )
+				else if( wRelocType == IMAGE_REL_BASED_ARM_MOV32T )
 				{	
 					register DWORD dwInstruction;
 					register DWORD dwAddress;
@@ -435,9 +438,9 @@ DLLEXPORT ULONG_PTR WINAPI ReflectiveLoader( VOID )
 					}
 				}
 #endif
-				else if( ((PIMAGE_RELOC)uiValueD)->type == IMAGE_REL_BASED_HIGH )
+				else if( wRelocType == IMAGE_REL_BASED_HIGH )
 					*(WORD *)(uiValueA + ((PIMAGE_RELOC)uiValueD)->offset) += HIWORD(uiLibraryAddress);
-				else if( ((PIMAGE_RELOC)uiValueD)->type == IMAGE_REL_BASED_LOW )
+				else if( wRelocType == IMAGE_REL_BASED_LOW )
 					*(WORD *)(uiValueA + ((PIMAGE_RELOC)uiValueD)->offset) += LOWORD(uiLibraryAddress);
 
 				// get the next entry in the current relocation block

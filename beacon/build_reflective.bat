@@ -61,8 +61,10 @@ if %errorlevel% neq 0 (
 )
 
 :: --- ReflectiveLoader.c (спецфлаги: position-independent, свой DllMain) ---
+:: /Od обязателен: ReflectiveLoader выполняется из сырого файлового буфера, а не
+:: из image-mapped секции, поэтому нельзя допускать генерацию jump table в .rdata.
 echo [*] Compiling ReflectiveLoader.c...
-"%CL_EXE%" /c /O2 /GS- /GL- /guard:cf- /DWIN_X64 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN ^
+"%CL_EXE%" /c /Od /GS- /GL- /guard:cf- /DWIN_X64 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN ^
     /I. /I reflective /I evasion\sys ^
     /Fo"reflective\ReflectiveLoader.obj" reflective\ReflectiveLoader.c
 if %errorlevel% neq 0 (
@@ -74,7 +76,9 @@ if %errorlevel% neq 0 (
 :: --- Все модули бикона + ReflectiveDll.cpp (без main.cpp) ---
 echo [*] Compiling beacon modules...
 
-"%CL_EXE%" /EHsc /MT /GS- /guard:cf- /std:c++17 /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN /DSPOOF_LOG_LEVEL=0 ^
+:: /Zc:threadSafeInit- is required for reflective loading: thread-safe local
+:: statics use the image's _tls_index/TLS block, which ReflectiveLoader does not map.
+"%CL_EXE%" /EHsc /MT /GS- /guard:cf- /std:c++17 /Zc:threadSafeInit- /DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN /DSPOOF_LOG_LEVEL=0 ^
     /I. ^
     /I crt ^
     /I core ^

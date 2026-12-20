@@ -1,5 +1,4 @@
-#include <windows.h>
-#include <evntprov.h>
-
-LONG WINAPI VEHandler(PEXCEPTION_POINTERS pExceptionInfo);
-bool SetHWBP(PVOID address, int regIndex);
+#pragma once
+/* Backwards-compatible include: ETW patching lives in
+ * evasion/patching/etw_patching.cpp now. */
+#include "evasion/patching/etw_patching.h"

@@ -84,10 +84,10 @@ PVOID GetModuleBaseByHash(DWORD moduleHash, bool searchFullPath) {
     return nullptr;
 }
 
-PVOID GetExportByHash(PVOID moduleBase, DWORD funcHash) {
-    BYTE* base = (BYTE*)moduleBase;
-    if (!base) return nullptr;
+static PVOID ResolveExportRecursive(PVOID moduleBase, DWORD funcHash, int depth) {
+    if (!moduleBase || depth > 8) return nullptr;
 
+    BYTE* base = (BYTE*)moduleBase;
     DWORD e_lfanew = *(DWORD*)(base + 0x3C);
     BYTE* ntHeaders = base + e_lfanew;
 
@@ -97,6 +97,7 @@ PVOID GetExportByHash(PVOID moduleBase, DWORD funcHash) {
 
     DWORD exportRva = *(DWORD*)(optHeader + 0x70);
     if (exportRva == 0) return nullptr;
+    DWORD exportSize = *(DWORD*)(optHeader + 0x74);
 
     IMAGE_EXPORT_DIRECTORY* exp = (IMAGE_EXPORT_DIRECTORY*)(base + exportRva);
 
@@ -109,8 +110,48 @@ PVOID GetExportByHash(PVOID moduleBase, DWORD funcHash) {
         if (HashString(name) == funcHash) {
             WORD ord = addressOfNameOrdinals[i];
             DWORD funcRva = addressOfFunctions[ord];
+            if (funcRva == 0) return nullptr;
+
+            /* Forwarded export: RVA points inside the export directory to a
+             * string "MODULE.Function". Resolve the target module + export. */
+            if (exportSize && funcRva >= exportRva && funcRva < exportRva + exportSize) {
+                const char* fwd = (const char*)(base + funcRva);
+                const char* dot = fwd;
+                while (*dot && *dot != '.') ++dot;
+                if (*dot != '.') return nullptr;
+
+                char modName[256];
+                size_t modLen = (size_t)(dot - fwd);
+                if (modLen == 0 || modLen >= sizeof(modName) - 5) return nullptr;
+                for (size_t j = 0; j < modLen; ++j) modName[j] = fwd[j];
+                bool hasExt = false;
+                for (size_t j = 0; j < modLen; ++j) {
+                    if (modName[j] == '.') { hasExt = true; break; }
+                }
+                if (!hasExt) {
+                    modName[modLen++] = '.';
+                    modName[modLen++] = 'd';
+                    modName[modLen++] = 'l';
+                    modName[modLen++] = 'l';
+                }
+                modName[modLen] = '\0';
+
+                const char* fwdFunc = dot + 1;
+                if (!*fwdFunc) return nullptr;
+
+                DWORD modHash = HashString(modName);
+                PVOID targetBase = GetModuleBaseByHash(modHash, false);
+                if (!targetBase) return nullptr;
+
+                return ResolveExportRecursive(targetBase, HashString(fwdFunc), depth + 1);
+            }
+
             return (PVOID)(base + funcRva);
         }
     }
     return nullptr;
+}
+
+PVOID GetExportByHash(PVOID moduleBase, DWORD funcHash) {
+    return ResolveExportRecursive(moduleBase, funcHash, 0);
 }

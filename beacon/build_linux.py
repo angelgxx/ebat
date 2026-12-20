@@ -123,6 +123,7 @@ def main():
                   "/I", "Utils", "/I", "api_resolver", "/I", "execute", "/I", "reflective", "/I", "evasion/sys",
                   "/I", "evasion/spoof/include"]
     base = ["/nologo", "/c", "/O2", "/MT", "/GS-", "/guard:cf-", "/std:c++17", "/EHsc",
+            "/clang:-fno-threadsafe-statics",
             "/DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN", "/DSPOOF_LOG_LEVEL=0"] + inc_flags(xw) + common_inc
 
     objs = []
@@ -165,7 +166,7 @@ def main():
         o = os.path.join(outdir, os.path.basename(s).replace(".cpp", ".obj"))
         extra = []
         if s == "reflective/ReflectiveLoader.c":
-            extra = ["/DWIN_X64"]
+            extra = ["/DWIN_X64", "/clang:-fno-jump-tables"]
         run(cc_list + base + extra + ["/Fo" + o, s])
         objs.append(o)
 
@@ -174,7 +175,9 @@ def main():
         run(cc_list + c_base + ["/Fo" + o, s])
         objs.append(o)
 
-    run(cc_list + ["/c", "/O2", "/GS-", "/GL-", "/guard:cf-", "/DWIN_X64",
+    # ReflectiveLoader runs from the raw file buffer (not an image-mapped section),
+    # so it must not reference compiler-generated data tables in .rdata.
+    run(cc_list + ["/c", "/O2", "/GS-", "/GL-", "/guard:cf-", "/DWIN_X64", "/clang:-fno-jump-tables",
          "/DREFLECTIVEDLLINJECTION_CUSTOM_DLLMAIN", "/I.", "/I", "reflective", "/I", "evasion/sys"]
         + inc_flags(xw) + ["/Fo" + os.path.join(outdir, "ReflectiveLoader.obj"),
                            "reflective/ReflectiveLoader.c"])

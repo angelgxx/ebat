@@ -45,6 +45,14 @@ def generate_config(values, out_path):
 
 
 def run_build(out_name):
+    if not sys.platform.startswith("win"):
+        script = os.path.join(HERE, "build_linux.py")
+        if not os.path.exists(script):
+            raise FileNotFoundError(f"build script not found: {script}")
+        print(f"\n[*] Running {os.path.basename(script)} ...")
+        proc = subprocess.run([sys.executable, script, "--out", out_name], cwd=HERE)
+        return proc.returncode
+
     bat = os.path.join(HERE, "debug_build.bat")
     if not os.path.exists(bat):
         raise FileNotFoundError(f"build script not found: {bat}")

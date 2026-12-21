@@ -3,8 +3,10 @@ package api
 import (
 	"crypto/rand"
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -168,6 +170,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   r.TLS != nil,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   12 * 60 * 60,
 	})
@@ -189,6 +192,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   r.TLS != nil,
 		MaxAge:   -1,
 	})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -287,12 +291,74 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	return true
 }
 
+func fileExists(path string) bool {
+	if path == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
+}
+
+// apiTLSFiles resolves the web console certificate. By default TLS is enabled
+// automatically when web-cert.pem/web-key.pem (or cert.pem/key.pem) are found
+// in the working directory or server/cmd. Set C2_API_TLS=off to force HTTP.
+func apiTLSFiles() (certFile, keyFile string, enabled bool, err error) {
+	mode := strings.ToLower(strings.TrimSpace(os.Getenv("C2_API_TLS")))
+	switch mode {
+	case "0", "false", "off", "http":
+		return "", "", false, nil
+	}
+
+	certFile = strings.TrimSpace(os.Getenv("C2_API_TLS_CERT"))
+	keyFile = strings.TrimSpace(os.Getenv("C2_API_TLS_KEY"))
+	if (certFile == "") != (keyFile == "") {
+		return "", "", false, fmt.Errorf("C2_API_TLS_CERT and C2_API_TLS_KEY must be set together")
+	}
+
+	if certFile == "" {
+		type pair struct{ cert, key string }
+		pairs := []pair{
+			{"web-cert.pem", "web-key.pem"},
+			{"cert.pem", "key.pem"},
+		}
+		if root, rerr := repoRoot(); rerr == nil {
+			cmdDir := filepath.Join(root, "server", "cmd")
+			pairs = append(pairs,
+				pair{filepath.Join(cmdDir, "web-cert.pem"), filepath.Join(cmdDir, "web-key.pem")},
+				pair{filepath.Join(cmdDir, "cert.pem"), filepath.Join(cmdDir, "key.pem")},
+			)
+		}
+		for _, p := range pairs {
+			if fileExists(p.cert) && fileExists(p.key) {
+				certFile, keyFile = p.cert, p.key
+				break
+			}
+		}
+	}
+
+	if certFile == "" || keyFile == "" {
+		if mode == "1" || mode == "true" || mode == "on" || mode == "https" {
+			return "", "", false, fmt.Errorf("C2_API_TLS=%s but no TLS certificate found (set C2_API_TLS_CERT and C2_API_TLS_KEY)", mode)
+		}
+		return "", "", false, nil
+	}
+
+	if _, err := tls.LoadX509KeyPair(certFile, keyFile); err != nil {
+		return "", "", false, fmt.Errorf("load API TLS certificate: %w", err)
+	}
+	return certFile, keyFile, true, nil
+}
+
 func Start(addr string) error {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
 	if addr == "off" || addr == "disabled" {
 		return nil
+	}
+	certFile, keyFile, tlsEnabled, err := apiTLSFiles()
+	if err != nil {
+		return err
 	}
 	s, err := New()
 	if err != nil {
@@ -304,10 +370,20 @@ func Start(addr string) error {
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
+	if tlsEnabled {
+		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+	}
 	go func() {
-		log.Printf("[api] web console listening on http://%s", addr)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Printf("[api] server error: %v", err)
+		var serveErr error
+		if tlsEnabled {
+			log.Printf("[api] web console listening on https://%s (cert=%s)", addr, certFile)
+			serveErr = srv.ListenAndServeTLS(certFile, keyFile)
+		} else {
+			log.Printf("[api] WARNING: web console TLS disabled, listening on http://%s", addr)
+			serveErr = srv.ListenAndServe()
+		}
+		if serveErr != nil && serveErr != http.ErrServerClosed {
+			log.Printf("[api] server error: %v", serveErr)
 		}
 	}()
 	return nil

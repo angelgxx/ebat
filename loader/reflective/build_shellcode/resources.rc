@@ -1,7 +1,0 @@
-#define IDR_KEY     101
-#define IDR_IV      102
-#define IDR_PAYLOAD 103
-
-IDR_KEY     RCDATA "key.bin"
-IDR_IV      RCDATA "iv.bin"
-IDR_PAYLOAD RCDATA "blob.bin"

@@ -1,0 +1,111 @@
+# ─────────────────────────────────────────────────────────────
+#  macOS
+# ─────────────────────────────────────────────────────────────
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+
+# ─────────────────────────────────────────────────────────────
+#  Windows
+# ─────────────────────────────────────────────────────────────
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ─────────────────────────────────────────────────────────────
+#  Python / venv / build
+# ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.python-version
+
+# pip / pytest / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# ─────────────────────────────────────────────────────────────
+#  MORF generator — artifacts & state
+# ─────────────────────────────────────────────────────────────
+morf/artifacts/
+morf/generator/profiles_state.json
+
+# ─────────────────────────────────────────────────────────────
+#  Build outputs (loader / beacon / server / web)
+# ─────────────────────────────────────────────────────────────
+loader/exe_stager/builds/
+loader/exe_stager/object_exe/
+loader/exe_stager/object/
+loader/dropper/python-3.14.10-embed-amd64/
+loader/dropper/python_embed.zip
+loader/dropper/payload.bin
+loader/dropper/script.vbs
+loader/dropper/output/
+
+beacon/builds/
+beacon/object/
+beacon/object_exe/
+beacon/.xwin-shim/
+
+server/build/
+server/bin/
+web/build/
+web/dist/
+web/node_modules/
+
+# ─────────────────────────────────────────────────────────────
+#  C/C++ / MSVC
+# ─────────────────────────────────────────────────────────────
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.idb
+*.res
+*.tlog
+*.lastbuildstate
+*.log
+*.dmp
+*.swp
+*.swo
+*~
+
+# ─────────────────────────────────────────────────────────────
+#  RDP / remote build (macOS-only xwin, не для Windows)
+# ─────────────────────────────────────────────────────────────
+xwin/
+.xwin/
+
+# ─────────────────────────────────────────────────────────────
+#  IDE
+# ─────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ─────────────────────────────────────────────────────────────
+#  OS / misc
+# ─────────────────────────────────────────────────────────────
+*.tmp
+*.bak
+*.orig
+*.rej
+
+# xwin sysroot (cross-compile only, not needed on Windows)
+beacon/.xwin-cache/
+beacon/.xwin-shim/
+.xwin-cache/
+.xwin-shim/

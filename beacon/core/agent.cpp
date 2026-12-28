@@ -246,8 +246,8 @@ static bool TaskHandler(AgentConfig &cfg, const Json &task) {
 }
 
 bool sendBeacon(AgentConfig &cfg, bool &unknown) {
-        unknown = false;
-        Json j;
+    unknown = false;
+    Json j;
     j[MyString(AY_OBFUSCATE("action"))] = MyString(AY_OBFUSCATE("beacon"));
     j[MyString(AY_OBFUSCATE("id"))]     = cfg.AgentID;
     j[MyString(AY_OBFUSCATE("ts"))]     = UnixTimeNow();

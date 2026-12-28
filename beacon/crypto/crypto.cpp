@@ -9,6 +9,8 @@
 #include "mymemory.h"
 #include "api_resolver/resolver.h"
 
+
+
 static const BYTE KEY[4] = { 0x4A, 0x7B, 0x2C, 0x9D };
 
 static const BYTE g_bodyKey[32] = {
